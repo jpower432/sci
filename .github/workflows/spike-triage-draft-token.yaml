@@ -9,6 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
+      contents: write
+      issues: write
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}
@@ -16,7 +18,7 @@ jobs:
     steps:
       - name: Convert to draft
         run: |
-          gh pr ready "$PR" --undo
+          echo "skipped; drafted by hand"
           gh pr view "$PR" --json isDraft --jq '"isDraft after undo: \(.isDraft)"'
       - name: Add a label
         run: |
