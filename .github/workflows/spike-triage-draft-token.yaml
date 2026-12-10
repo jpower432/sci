@@ -1,0 +1,30 @@
+# THROWAWAY SPIKE: checks whether GITHUB_TOKEN can draft and un-draft a PR.
+name: Spike triage draft token
+on:
+  pull_request:
+    types: [opened, synchronize]
+permissions: {}
+jobs:
+  token-test:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - name: Convert to draft
+        run: |
+          gh pr ready "$PR" --undo
+          gh pr view "$PR" --json isDraft --jq '"isDraft after undo: \(.isDraft)"'
+      - name: Add a label
+        run: |
+          gh label create spike-awaiting-triage --color ededed --force || echo "label create failed"
+          gh pr edit "$PR" --add-label spike-awaiting-triage
+      - name: Comment
+        run: gh pr comment "$PR" --body "Spike: the Actions token could draft this PR."
+      - name: Mark ready
+        run: |
+          gh pr ready "$PR"
+          gh pr view "$PR" --json isDraft,labels --jq '"isDraft after ready: \(.isDraft); labels: \([.labels[].name]|join(","))"'
