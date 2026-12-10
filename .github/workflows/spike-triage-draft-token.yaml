@@ -23,7 +23,8 @@ jobs:
           gh label create spike-awaiting-triage --color ededed --force || echo "label create failed"
           gh pr edit "$PR" --add-label spike-awaiting-triage
       - name: Comment
-        run: gh pr comment "$PR" --body "Spike: the Actions token could draft this PR."
+        run: |
+          gh pr comment "$PR" --body "Spike - the Actions token could draft this PR."
       - name: Mark ready
         run: |
           gh pr ready "$PR"
