@@ -10,7 +10,6 @@ jobs:
     permissions:
       pull-requests: write
       contents: write
-      issues: write
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}
