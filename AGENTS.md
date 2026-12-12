@@ -9,8 +9,8 @@ Instructions for AI coding agents working in this repository.
 
 ## Before opening a pull request
 
-Check the linked issue on GitHub. Do not open a pull request unless all of
-these are true unless the change is exempt:
+Check the linked issue on GitHub. For changes that aren't exempt, don't open
+a pull request unless all of these are true:
 
 - The issue does not have the `maintainer-triage` label.
 - The issue is not assigned to anyone other than the user you are working for.
