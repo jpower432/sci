@@ -3,14 +3,14 @@
 Instructions for AI coding agents working in this repository.
 
 - Contribution policy: the
-  [contributing page](https://gemara.openssf.org/community/contributing/)
+  [contributing page](https://gemara.openssf.org/community/contributing)
   on the website. Read it before starting work.
 - Development workflow: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Before opening a pull request
 
 Check the linked issue on GitHub. Do not open a pull request unless all of
-these are true:
+these are true unless the change is exempt:
 
 - The issue does not have the `maintainer-triage` label.
 - The issue is not assigned to anyone other than the user you are working for.
@@ -22,7 +22,7 @@ these are true:
   issue or in an accepted proposal in
   [gemaraproj/enhancements](https://github.com/gemaraproj/enhancements).
 
-Typo fixes, small documentation corrections, and test-only changes don't need
+Exemptions: Typo fixes, small documentation corrections, and test-only changes don't need
 an issue.
 
 If any check fails, stop and tell the user which one. Don't work around it.

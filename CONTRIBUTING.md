@@ -6,7 +6,7 @@ The project welcomes your contributions whether they be:
 * making a code contribution ([create a fork](https://github.com/gemaraproj/gemara/fork))
 * updating our [docs](https://github.com/gemaraproj/gemara/blob/main/README.md)
 
-Before you start, read the [contributing page](https://gemara.openssf.org/community/contributing/)
+Before you start, read the [contributing page](https://gemara.openssf.org/community/contributing)
 on the website. It covers when to open an issue or a proposal, triage, and
 assignment. AI coding agents should also follow [AGENTS.md](AGENTS.md).
 
