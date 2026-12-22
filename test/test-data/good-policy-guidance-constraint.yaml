@@ -1,0 +1,80 @@
+metadata:
+  id: "records-guidance-constraint-policy-001"
+  type: Policy
+  gemara-version: "1.1.0"
+  description: "Guidance-only Policy that sets an ad hoc constraint on one selected guideline"
+  version: "1.0.0"
+  mapping-references:
+    - id: "records-guidance"
+      title: "Records Management Guidance"
+      version: "2026-01"
+    - id: "customer-contract"
+      title: "Customer Master Services Agreement"
+      version: "2026-01"
+  author:
+    id: security-team
+    name: "Security Team"
+    type: Human
+
+title: "Records Guidance Policy"
+
+stakeholders:
+  parties:
+    - id: sec-ops
+      name: Security Operations
+      type: Group
+    - id: ciso-office
+      name: CISO Office
+      type: Group
+  roles:
+    - id: accountable
+      title: Accountable
+    - id: responsible
+      title: Responsible
+  assignments:
+    - role-id: accountable
+      party-ids: [ciso-office]
+    - role-id: responsible
+      party-ids: [sec-ops]
+
+contacts:
+  responsible:
+    - responsible
+  accountable:
+    - accountable
+
+# round 3: scope is assets only; this fixture had no assets, so its scope dropped
+# technologies: ["Records management"]
+scope: {}
+
+requirements:
+  guidance:
+    - reference-id: "records-guidance"
+      entries:
+        - entry-id: "6.1"
+        - entry-id: "6.2"
+      # a guidance selection may carry constraints, as on main
+      constraints:
+        - id: "CON-RECORDS-REVIEW"
+          entry-id: "6.1"
+          text: "Review the retention schedule at least annually."
+      # the guidelines are the obligation; the contract clause is what makes them bind
+      binding:
+        mode: Contractual
+        source:
+          reference-id: "customer-contract"
+          entry-id: "clause-12"
+        text: "The customer contract requires records to be kept."
+
+adherence:
+  assessment-plans:
+    - id: "PLAN-RECORDS-KEPT"
+      reference-id: "records-guidance"
+      entry-id: "6.1"
+      frequency: "annually"
+      evaluation-methods:
+        - id: "records-attestation"
+          type: Intent
+          mode: Manual
+          description: "The records owner attests that the retention schedule is followed."
+  non-compliance: "Gaps are reported to the records owner."

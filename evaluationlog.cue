@@ -14,6 +14,13 @@ package gemara
 	result: #Result
 	evaluations: [#ControlEvaluation, ...#ControlEvaluation] @go(Evaluations,type=[]*ControlEvaluation)
 
+	// selection is the selection applied to this run, once per log, when one was
+	// applied. Requirements it left out are absent from the log, not Not
+	// Applicable. source Configuration marks a selection made outside a Policy,
+	// such as a tool's config; it has no justification behind it. Tools must set
+	// this whenever they applied a selection; CUE cannot check that.
+	selection?: #RunSelection @go(Selection,optional=nillable)
+
 	// Within one evidence list an id appears once: listing an item twice in the
 	// same place says nothing. Every rule here skips an item with no id, which
 	// the schema already reports where the id is missing.
@@ -85,6 +92,58 @@ package gemara
 	if item.source != _|_ {
 		_evidenceSourceDeclared: "evidence \(item.id) names a source that is not declared in metadata.mapping-references": true & _declaredReferenceIDs[item.source."reference-id"]
 	}
+
+	// A selection's policy and catalogs are read from this log's metadata, so
+	// each reference-id must be a mapping reference declared there.
+	if selection != _|_ {
+		// A selection from a Policy names that Policy.
+		if selection.source == "Policy" {
+			_selectionPolicyNamed: "a selection from a Policy must name the policy": true & (selection.policy != _|_)
+		}
+
+		// A selection from configuration has no Policy behind it, so it names none.
+		if selection.source == "Configuration" {
+			_configurationHasNoPolicy: "a selection from configuration names no policy": true & (selection.policy == _|_)
+		}
+
+		if selection.policy != _|_ {
+			// A selection's policy is read from this log's metadata, so its
+			// reference-id must be a mapping reference declared there.
+			_selectionReferenceDeclared: "selection policy \(selection.policy."reference-id") is not declared in metadata.mapping-references": true & _declaredReferenceIDs[selection.policy."reference-id"]
+		}
+		for c in selection.catalogs {
+			_selectionReferenceDeclared: "selection catalog \(c."reference-id") is not declared in metadata.mapping-references": true & _declaredReferenceIDs[c."reference-id"]
+		}
+	}
+}
+
+// RunSelection records the selection a run applied: where it came from and
+// which applicability groups of which catalogs were in play.
+#RunSelection: {
+	// source says where the selection came from. Policy: a Policy decided it, and
+	// policy names that Policy. Configuration: the run's own configuration
+	// decided it, outside any Policy.
+	source: #SelectionSource
+
+	// policy is the Policy that made the selection. Required when source is
+	// Policy and absent when it is Configuration; #EvaluationLog checks both.
+	policy?: #ArtifactMapping @go(Policy,optional=nillable)
+
+	// catalogs lists the catalogs the selection applied to, each with the
+	// applicability groups that were in play.
+	catalogs: [#RunSelectionCatalog, ...#RunSelectionCatalog] @go(Catalogs,type=[]RunSelectionCatalog)
+}
+
+// SelectionSource says who made a run's selection.
+#SelectionSource: "Policy" | "Configuration" @go(-)
+
+// RunSelectionCatalog is the selection applied to one catalog.
+#RunSelectionCatalog: {
+	// reference-id identifies the catalog, as a mapping reference declared in the log's metadata
+	"reference-id": string @go(ReferenceId)
+
+	// applicability lists the applicability groups of the catalog that were in play
+	applicability: [string, ...string] @go(Applicability,type=[]string)
 }
 
 // ControlEvaluation contains the results of evaluating a single Layer 5 control.
@@ -124,7 +183,7 @@ package gemara
 	result: #Result
 	// Message provides additional context about the assessment result.
 	message: string
-	// Applicability is elevated from the Layer 2 Assessment Requirement to aid in execution and reporting.
+	// Applicability is the applicability groups the requirement belongs to, copied from the catalog so a consumer can apply its own Policy without fetching it; not the selection.
 	applicability: [string, ...string] @go(Applicability,type=[]string)
 	// Steps are sequential actions taken as part of the assessment, which may halt the assessment if a failure occurs.
 	steps: [#AssessmentStep, ...#AssessmentStep]
@@ -148,8 +207,54 @@ package gemara
 	if SE != _|_ {
 		_stepsExecutedWithinSteps: "steps-executed (\(SE)) must not exceed the number of listed steps (\(len(steps)))": true & (SE <= len(steps))
 	}
+
+	// Method maps to the method entry used to run this assessment.
+	// Stand-in for gemaraproj/gemara#506; replace with its shape when it merges.
+	method?: #EntryMapping @go(Method,optional=nillable)
+
+	// Executor is the actor that ran this assessment.
+	// Stand-in for gemaraproj/gemara#506; replace with its shape when it merges.
+	executor?: #Actor @go(Executor,optional=nillable)
+
+	// ParameterValues are the values the assessment ran with.
+	// Stand-in for gemaraproj/gemara#506; replace with its shape when it merges.
+	"parameter-values"?: [#ParameterValue, ...#ParameterValue] @go(ParameterValues,type=[]ParameterValue)
+}
+
+// ParameterValue is the value one parameter took in an assessment.
+#ParameterValue: {
+	// id names the parameter
+	id: string
+	// value is what the parameter was set to
+	value: number | string
 }
 
 #AssessmentStep: string @go(-)
 
-#Result: "Not Run" | "Passed" | "Failed" | "Needs Review" | "Not Applicable" | "Unknown" @go(-)
+// Result is the outcome of an evaluation. Each outcome answers one question:
+// does anyone claim the requirement does not apply?
+#Result:
+	// Not Run: the requirement applies and no evaluation was attempted: no check
+	// exists, the run stopped, a manual step is pending, or someone skipped it on
+	// purpose. The message should give the reason.
+	"Not Run" |
+	// Passed: the evaluation ran and the requirement is met.
+	"Passed" |
+	// Failed: the evaluation ran and the requirement is not met. Missing evidence
+	// for what the requirement asks is Failed or Unknown, never Not Applicable.
+	"Failed" |
+	// Needs Review: the evaluation could not decide and another method or a
+	// person can. This includes a precondition of the check, not of the
+	// requirement, that the target lacks, such as a data file the requirement
+	// does not ask for.
+	"Needs Review" |
+	// Not Applicable: the evaluator found during the run that a precondition of
+	// the requirement is false: a condition in its text, such as a repository
+	// with no releases. The message must name the precondition. It is a finding
+	// made during one run, and it is not a failure. It is not an exclusion: in a
+	// Statement of Applicability "not applicable" records an exclusion with a
+	// justification, which is recorded in the Policy's requirements, not here.
+	"Not Applicable" |
+	// Unknown: an evaluation began and reached no verdict, for example because
+	// the evaluator could not tell whether a precondition holds.
+	"Unknown" @go(-)

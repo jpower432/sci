@@ -1,0 +1,104 @@
+# Stress scenario 1: one risk register shared by three Policies (object storage,
+# data warehouse, vector database). It rates one risk from CCC.Core.TH01 once and
+# names no Policy. It decides one treatment, mitigation, for the three services' assets; the vector
+# database's different decision (acceptance) is in its own register, good-stress-1-vector-db-register.yaml,
+# which extends this one. Its Policies: good-stress-1-policy-object-storage.yaml,
+# good-stress-1-policy-data-warehouse.yaml, good-stress-1-policy-vector-db.yaml.
+# Its risk has no accountable owner, so every residual against it fails R38 (a tool rule). It still
+# scopes vector-index under MIT-ACCESS while the child register accepts the same scenario for the same
+# asset: the overlap is 0003 open question 12.
+metadata:
+  id: stress-shared-register
+  type: RiskCatalog
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Risk register shared by three services, rating one access-control risk from CCC.Core.TH01 once and deciding to mitigate it
+  author:
+    id: risk-management-team
+    name: Risk Management Team
+    type: Human
+  mapping-references:
+    - id: ccc-core-threats
+      title: CCC Core Threats
+      version: "2025.10"
+
+title: Data Platform Risk Register
+
+groups:
+  - id: CAT-SECURITY
+    title: Security Risk
+    description: Unauthorized access to data.
+    appetite: Low
+    max-severity: High
+
+asset-classes:
+  - id: object-data
+    title: Object storage data
+    description: Objects held in managed object storage.
+  - id: warehouse-tables
+    title: Warehouse tables
+    description: Tables held in the managed data warehouse.
+  - id: vector-embeddings
+    title: Vector embeddings
+    description: Embeddings held in the managed vector database.
+
+# the assets of the three services, each an instance of one of this register's asset classes
+scope:
+  assets:
+    - id: "object-buckets"
+      asset-class:
+        reference-id: "stress-shared-register"
+        entry-id: "object-data"
+      resources:
+        uris:
+          - "s3://data-platform-*"
+        environments:
+          - "production"
+    - id: "warehouse"
+      asset-class:
+        reference-id: "stress-shared-register"
+        entry-id: "warehouse-tables"
+      resources:
+        ids:
+          - "warehouse-*"
+        environments:
+          - "production"
+    - id: "vector-index"
+      asset-class:
+        reference-id: "stress-shared-register"
+        entry-id: "vector-embeddings"
+      resources:
+        ids:
+          - "vector-*"
+        environments:
+          - "production"
+
+risks:
+  - id: RISK-ACCESS-MISCONFIG
+    title: Data Read Through Misconfigured Access Control
+    description: A misconfigured access policy lets an unauthorized party read stored data.
+    group:
+      reference-id: stress-shared-register
+      entry-id: CAT-SECURITY
+    asset-classes:
+      - reference-id: stress-shared-register
+        entry-id: object-data
+      - reference-id: stress-shared-register
+        entry-id: warehouse-tables
+      - reference-id: stress-shared-register
+        entry-id: vector-embeddings
+    harm: Confidentiality
+    impact: High
+    likelihood: Possible
+    severity: High
+    rationale: Access policies are edited often on all three services, and one mistake exposes the data it governs.
+    threats:
+      - reference-id: ccc-core-threats
+        entries:
+          - entry-id: CCC.Core.TH01
+
+treatments:
+  mitigated:
+    - id: MIT-ACCESS
+      risk: RISK-ACCESS-MISCONFIG
+      description: Each service's Policy names the controls that carry this mitigation.

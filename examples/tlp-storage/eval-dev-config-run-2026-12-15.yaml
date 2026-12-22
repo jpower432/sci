@@ -1,0 +1,72 @@
+# A development bucket evaluated with no Policy: the run configuration chose the
+# tlp-clear level of the storage controls, so the selection source is Configuration.
+metadata:
+  id: eval-dev-config-run-2026-12-15
+  type: EvaluationLog
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Evaluation of a development bucket at the clear level, selected by the run configuration with no Policy
+  author:
+    id: storage-evaluator
+    name: Storage Evaluator
+    type: Software
+  mapping-references:
+    - id: tlp-storage-controls
+      title: Storage Service Control Catalog
+      version: "1.0.0"
+result: Passed
+target:
+  id: dev-scratch-bucket
+  name: Development scratch bucket
+  type: Software
+selection:
+  source: Configuration
+  catalogs:
+    - reference-id: tlp-storage-controls
+      applicability:
+        - tlp-clear
+evaluations:
+  - name: encryption
+    control:
+      reference-id: tlp-storage-controls
+      entry-id: TLP.ENC
+    result: Passed
+    message: Encryption requirements passed
+    assessment-logs:
+      - requirement:
+          reference-id: tlp-storage-controls
+          entry-id: TLP.ENC.AR01
+        description: Verify that objects are encrypted at rest.
+        result: Passed
+        message: Server-side encryption is enabled on the bucket
+        applicability:
+          - tlp-clear
+          - tlp-amber
+          - tlp-red
+        steps:
+          - storage-evaluator/encryption.atRestEnabled
+        steps-executed: 1
+        start: 2026-12-15T05:00:00Z
+        end: 2026-12-15T05:00:02Z
+  - name: access logging
+    control:
+      reference-id: tlp-storage-controls
+      entry-id: TLP.ACC
+    result: Passed
+    message: Access logging requirements passed
+    assessment-logs:
+      - requirement:
+          reference-id: tlp-storage-controls
+          entry-id: TLP.ACC.AR01
+        description: Verify that access to the bucket is logged.
+        result: Passed
+        message: Access logging is enabled
+        applicability:
+          - tlp-clear
+          - tlp-amber
+          - tlp-red
+        steps:
+          - storage-evaluator/access.loggingEnabled
+        steps-executed: 1
+        start: 2026-12-15T05:00:03Z
+        end: 2026-12-15T05:00:04Z

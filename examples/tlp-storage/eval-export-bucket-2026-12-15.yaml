@@ -1,0 +1,175 @@
+# Evaluation of one customer export bucket. The selection comes from the red Policy:
+# the evaluator ran what the Policy's resolved requirements govern at tlp-red.
+# TLP.ACC.AR03 is excluded by the Policy (accepted risk ACC-LOG-STREAMING), so it is not evaluated.
+metadata:
+  id: eval-export-bucket-2026-12-15
+  type: EvaluationLog
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Evaluation of the export bucket against the red storage Policy, with replication not applicable and the 90-day key rotation failing
+  author:
+    id: storage-evaluator
+    name: Storage Evaluator
+    type: Software
+  mapping-references:
+    - id: storage-policy-tlp-red
+      title: Customer Export Storage Policy (TLP:RED)
+      version: "1.0.0"
+    - id: tlp-storage-controls
+      title: Storage Service Control Catalog
+      version: "1.0.0"
+result: Failed
+target:
+  id: export-bucket-main
+  name: Main customer export bucket
+  type: Software
+  environment: production
+selection:
+  source: Policy
+  policy:
+    reference-id: storage-policy-tlp-red
+  catalogs:
+    - reference-id: tlp-storage-controls
+      applicability:
+        - tlp-red
+evaluations:
+  - name: encryption
+    control:
+      reference-id: tlp-storage-controls
+      entry-id: TLP.ENC
+    result: Passed
+    message: Encryption requirements passed or did not apply
+    assessment-logs:
+      - requirement:
+          reference-id: tlp-storage-controls
+          entry-id: TLP.ENC.AR01
+        description: Verify that objects are encrypted at rest.
+        result: Passed
+        message: Server-side encryption is enabled on the bucket
+        applicability:
+          - tlp-clear
+          - tlp-amber
+          - tlp-red
+        steps:
+          - storage-evaluator/encryption.atRestEnabled
+        steps-executed: 1
+        start: 2026-12-15T04:10:00Z
+        end: 2026-12-15T04:10:02Z
+      - requirement:
+          reference-id: tlp-storage-controls
+          entry-id: TLP.ENC.AR02
+        description: Verify that replicas are encrypted with a customer-managed key.
+        result: Not Applicable
+        message: Cross-region replication is not configured on the bucket, so the precondition of the requirement is false
+        applicability:
+          - tlp-amber
+          - tlp-red
+        steps:
+          - storage-evaluator/encryption.replicaKeyIsCustomerManaged
+  - name: key rotation
+    control:
+      reference-id: tlp-storage-controls
+      entry-id: TLP.KEY
+    result: Failed
+    message: The newest key is older than the red-level rotation interval
+    assessment-logs:
+      - requirement:
+          reference-id: tlp-storage-controls
+          entry-id: TLP.KEY.AR02
+        description: Verify that encryption keys are rotated within 90 days.
+        result: Failed
+        message: The key was last rotated 134 days ago
+        applicability:
+          - tlp-red
+        steps:
+          - storage-evaluator/keys.rotatedWithin90Days
+        steps-executed: 1
+        start: 2026-12-15T04:10:03Z
+        end: 2026-12-15T04:10:04Z
+        method:
+          reference-id: storage-policy-tlp-red
+          entry-id: EM-KEY-AGE
+  - name: access logging
+    control:
+      reference-id: tlp-storage-controls
+      entry-id: TLP.ACC
+    result: Passed
+    message: Access logging requirements passed
+    assessment-logs:
+      - requirement:
+          reference-id: tlp-storage-controls
+          entry-id: TLP.ACC.AR01
+        description: Verify that access to the bucket is logged.
+        result: Passed
+        message: Access logging is enabled
+        applicability:
+          - tlp-clear
+          - tlp-amber
+          - tlp-red
+        steps:
+          - storage-evaluator/access.loggingEnabled
+        steps-executed: 1
+        start: 2026-12-15T04:10:05Z
+        end: 2026-12-15T04:10:06Z
+      - requirement:
+          reference-id: tlp-storage-controls
+          entry-id: TLP.ACC.AR02
+        description: Verify that access logs are retained for 365 days.
+        result: Passed
+        message: Access logs are retained for 400 days
+        applicability:
+          - tlp-red
+        steps:
+          - storage-evaluator/access.logRetention
+        steps-executed: 1
+        start: 2026-12-15T04:10:07Z
+        end: 2026-12-15T04:10:08Z
+        method:
+          reference-id: storage-policy-tlp-red
+          entry-id: EM-LOG-RETENTION
+  - name: export exposure
+    control:
+      reference-id: tlp-storage-controls
+      entry-id: TLP.EXP
+    result: Passed
+    message: Export exposure requirements passed
+    assessment-logs:
+      - requirement:
+          reference-id: tlp-storage-controls
+          entry-id: TLP.EXP.AR01
+        description: Verify that export download links expire within 24 hours.
+        result: Passed
+        message: Download links expire after 12 hours
+        applicability:
+          - tlp-red
+        steps:
+          - storage-evaluator/exports.linkExpiry
+        steps-executed: 1
+        start: 2026-12-15T04:10:09Z
+        end: 2026-12-15T04:10:10Z
+  - name: vulnerability scanning
+    control:
+      reference-id: tlp-storage-controls
+      entry-id: TLP.VUL
+    result: Passed
+    message: The weekly scan ran and every open finding is scored
+    assessment-logs:
+      - requirement:
+          reference-id: tlp-storage-controls
+          entry-id: TLP.VUL.AR01
+        description: Verify that the storage service is scanned weekly and each finding is scored with CVSS.
+        result: Passed
+        # cvss-score is 6.4: under the register's CRIT-CVSS-BELOW-7 bound (max 6.9), so the open
+        # findings are inside acceptance ACC-VULN-BELOW-7. A score of 7.0 or above would be outside it.
+        message: The scan ran on schedule; the highest CVSS score among open findings is 6.4
+        applicability:
+          - tlp-amber
+          - tlp-red
+        steps:
+          - storage-evaluator/vulnerabilities.weeklyScan
+        steps-executed: 1
+        start: 2026-12-15T04:10:11Z
+        end: 2026-12-15T04:10:12Z
+        method:
+          reference-id: storage-policy-tlp-red
+          entry-id: EM-VULN-SCAN

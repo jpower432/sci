@@ -1,0 +1,155 @@
+metadata:
+  id: audit-log-bad-non-validation-cites-validation
+  type: AuditLog
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: "Audit log whose Method check cites a validation"
+  author:
+    id: lead-auditor
+    name: "Jane Auditor"
+    type: Human
+  mapping-references:
+    - id: security-policy
+      title: "Information Security Policy"
+      version: "2.1.0"
+    - id: OSPS
+      title: "Open Source Project Security Baseline"
+      version: "2025.1"
+    - id: secrets-corpus
+      title: "Secrets Scanner Reference Corpus"
+      version: "2026.1"
+
+target:
+  id: gemara-repo
+  name: "gemaraproj/gemara"
+  type: Software
+  uri: "https://github.com/gemaraproj/gemara"
+  environment: production
+  owner:
+    name: "Gemara Maintainers"
+    affiliation: "OpenSSF"
+
+stakeholders:
+  parties:
+    - id: jane-auditor
+      name: Jane Auditor
+      type: Human
+      contact:
+        name: "Jane Auditor"
+        affiliation: External Audit Firm
+    - id: project-lead
+      name: Project Lead
+      type: Human
+      contact:
+        name: "Project Lead"
+        affiliation: OpenSSF
+  roles:
+    - id: auditor
+      title: Lead Auditor
+    - id: project-lead
+      title: Project Lead
+  assignments:
+    - role-id: auditor
+      party-ids: [jane-auditor]
+    - role-id: project-lead
+      party-ids: [project-lead]
+
+owner:
+  responsible:
+    - auditor
+  accountable:
+    - project-lead
+
+opinion: Passed
+
+summary: "Both secrets requirements were satisfied. The scanner behind them was validated once, and the validation is cited from both."
+
+policy:
+  reference-id: security-policy
+
+objectives:
+  - "Establish that the repository holds no committed credentials and that the scanner used to check it was validated."
+
+method-validations:
+  - id: val-secrets-scan-2026q1
+    methods:
+      - plan:
+          reference-id: security-policy
+          entry-id: plan-secrets
+        method:
+          reference-id: security-policy
+          entry-id: EM-SECRETS-SCAN
+      - plan:
+          reference-id: security-policy
+          entry-id: plan-credentials-rotation
+        method:
+          reference-id: security-policy
+          entry-id: EM-SECRETS-SCAN
+    validated-by:
+      id: method-review-team
+      name: "Method Review Team"
+      type: Group
+    date: "2026-01-15T00:00:00Z"
+    corpus:
+      reference-id: secrets-corpus
+    held-out-from-authoring: true
+    cases:
+      - id: case-01
+        exercises: "AWS key committed in a YAML config"
+        expected: Failed
+        actual: Failed
+      - id: case-02
+        exercises: "Repository with no credentials"
+        expected: Passed
+        actual: Passed
+      - id: case-03
+        exercises: "High-entropy string that may be a token"
+        expected: Needs Review
+        actual: Needs Review
+
+verifications:
+  - effective-requirement:
+      control:
+        reference-id: OSPS
+        entry-id: OSPS-BR-07
+      requirement:
+        reference-id: OSPS
+        entry-id: OSPS-BR-07.01
+      text: "The project MUST NOT store credentials in its repository."
+      plan:
+        reference-id: security-policy
+        entry-id: plan-secrets
+    outcome: Satisfied
+    fidelity:
+      - aspect: Method
+        method:
+          reference-id: security-policy
+          entry-id: EM-SECRETS-SCAN
+        validation: val-secrets-scan-2026q1
+        determination: Satisfied
+      - aspect: Validation
+        method:
+          reference-id: security-policy
+          entry-id: EM-SECRETS-SCAN
+        validation: val-secrets-scan-2026q1
+        determination: Satisfied
+
+  - effective-requirement:
+      control:
+        reference-id: OSPS
+        entry-id: OSPS-BR-08
+      requirement:
+        reference-id: OSPS
+        entry-id: OSPS-BR-08.01
+      text: "The project MUST rotate any credential it uses on a schedule."
+      plan:
+        reference-id: security-policy
+        entry-id: plan-credentials-rotation
+    outcome: Satisfied
+    fidelity:
+      - aspect: Validation
+        method:
+          reference-id: security-policy
+          entry-id: EM-SECRETS-SCAN
+        validation: val-secrets-scan-2026q1
+        determination: Satisfied

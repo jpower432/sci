@@ -55,12 +55,17 @@ stakeholders:
     - role-id: regulator
       party-ids: [regulator-fca]
 
+# round 3: scope is assets only; this fixture had no assets, so its scope dropped
+# technologies: ["AI-assisted portfolio management"]
+scope: {}
+
 risks:
   - id: RISK-MODEL-BIAS
     title: Unintended Algorithmic Bias in Portfolio Decisions
     description: Model predictions systematically disfavor certain demographic segments.
-    group: CAT-AI-ETHICS
-    severity: High
+    group:
+      reference-id: ISO-42001-AI-RISK-CATALOG
+      entry-id: CAT-AI-ETHICS
     owner:
       responsible:
         - responsible
@@ -70,4 +75,4 @@ risks:
         - affected
       informed:
         - regulator
-    impact: Regulatory penalties, reputational damage, and unfair customer outcomes.
+    consequence: Regulatory penalties, reputational damage, and unfair customer outcomes.

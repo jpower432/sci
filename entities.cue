@@ -57,6 +57,9 @@ let _notBlank = "[^\(_blank)]"
 
 	// owner is the contact information for the person or group responsible for managing or owning this resource
 	owner?: #Contact @go(Owner)
+
+	// asset-classes names the asset classes this resource is an instance of; reference-id names the RiskCatalog among the log's mapping references and entry-id names the asset class
+	"asset-classes"?: [#EntryMapping, ...#EntryMapping] @go(AssetClasses)
 }
 
 // EntityType specifies what entity is interacting in the workflow

@@ -1,0 +1,227 @@
+# This is a risk register: the output of the risk assessment for the storage service. It reads in the
+# order the assessment runs: the assets assessed (scope), each an instance of an organization asset class
+# whose dimensions and classification are in tlp-org-risk-context; the risks those assets face, rated as
+# inherent risk (before any control); and the treatment decided for each risk. The Policies that
+# reference it select all the controls that carry a mitigation and state the residual they leave, which
+# the risk owner accepts. It references no Policy.
+# It extends the organization context and inherits only that context: classifications, asset classes,
+# risk categories and criteria come from there, named with the parent's id. It inherits no risks or
+# treatments, so it lists and treats its own.
+# The red and amber Policies share this register: no risk is treated differently for the two, so the
+# register is not split per scope.
+metadata:
+  id: tlp-storage-risk-assessment
+  type: RiskCatalog
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Risk assessment for the TLP-classified object storage service, extending the organization context with two assets, five rated risks and their treatments
+  author:
+    id: risk-management-team
+    name: Risk Management Team
+    type: Human
+  mapping-references:
+    - id: tlp-org-risk-context
+      title: Organization Risk Assessment Context
+      version: "1.0.0"
+      description: Classifications, asset classes, categories and risk criteria
+    - id: cyber-insurance-agreement
+      title: Cyber Insurance Agreement
+      version: "2026"
+
+title: Object Storage Service Risk Assessment
+
+extends:
+  - reference-id: tlp-org-risk-context
+
+stakeholders:
+  parties:
+    - id: security-lead
+      name: Security Lead
+      type: Human
+    - id: cyber-insurer
+      name: Cyber Insurer
+      type: Group
+  roles:
+    - id: risk-owner
+      title: Risk Owner
+  assignments:
+    - role-id: risk-owner
+      party-ids: [security-lead]
+
+# The assets assessed: the same buckets the red and amber Policies govern, as instances of the
+# organization's asset classes. Their technologies and classification are the asset class's dimensions.
+scope:
+  assets:
+    - id: "export-buckets"
+      asset-class:
+        reference-id: "tlp-org-risk-context"
+        entry-id: "customer-exports"
+      resources:
+        ids:
+          - "export-bucket-*"
+        environments:
+          - "production"
+    - id: "telemetry-buckets"
+      asset-class:
+        reference-id: "tlp-org-risk-context"
+        entry-id: "telemetry"
+      resources:
+        uris:
+          - "s3://acme-telemetry-*"
+        environments:
+          - "production"
+
+risks:
+  - id: RISK-EXPORT-DISCLOSURE
+    title: Disclosure of Customer Exports
+    description: A customer export bucket is made readable by unauthorized parties.
+    group:
+      reference-id: tlp-org-risk-context
+      entry-id: CAT-SECURITY
+    asset-classes:
+      - reference-id: tlp-org-risk-context
+        entry-id: customer-exports
+    harm: Confidentiality
+    consequence: Regulatory notification, customer harm, and loss of trust.
+    impact: Critical
+    likelihood: Possible
+    severity: High
+    method: Organization matrix, risk-criteria version 1.0.0
+    rationale: Exports hold customer personal data, and with no control counted, public exposure is plausible through a misconfigured bucket or a stolen key.
+    owner:
+      responsible: [risk-owner]
+      accountable: [risk-owner]
+  - id: RISK-TELEMETRY-TAMPER
+    title: Tampering with Service Telemetry
+    description: An insider alters telemetry or access logs to hide an incident.
+    group:
+      reference-id: tlp-org-risk-context
+      entry-id: CAT-OPERATIONAL
+    asset-classes:
+      - reference-id: tlp-org-risk-context
+        entry-id: telemetry
+    harm: Integrity
+    impact: Medium
+    likelihood: Unlikely
+    severity: Low
+    method: Organization matrix, risk-criteria version 1.0.0
+    rationale: Few insiders have reason to alter telemetry. Impact is Medium, below the High integrity baseline of confidential, because an altered metric misleads for a while but harms no customer data.
+    owner:
+      responsible: [risk-owner]
+      accountable: [risk-owner]
+  - id: RISK-EXPORT-LOG-LOSS
+    title: Loss of Export Access Logs
+    description: Access logs for customer export buckets are altered or lost, so misuse of an export cannot be reconstructed.
+    group:
+      reference-id: tlp-org-risk-context
+      entry-id: CAT-OPERATIONAL
+    asset-classes:
+      - reference-id: tlp-org-risk-context
+        entry-id: customer-exports
+    harm: Integrity
+    consequence: A disclosure of customer exports cannot be investigated or scoped.
+    impact: Medium
+    likelihood: Unlikely
+    severity: Low
+    method: Organization matrix, risk-criteria version 1.0.0
+    rationale: Access logs are rarely targeted on their own. Impact is Medium, below the High integrity baseline of customer-personal, because the harm is to the logs, not the exports, and losing them hides misuse of an export without exposing any export.
+    owner:
+      responsible: [risk-owner]
+      accountable: [risk-owner]
+  - id: RISK-KEY-COMPROMISE
+    title: Compromise of Encryption Keys
+    description: A long-lived encryption key is exposed and used to read stored objects.
+    group:
+      reference-id: tlp-org-risk-context
+      entry-id: CAT-SECURITY
+    asset-classes:
+      - reference-id: tlp-org-risk-context
+        entry-id: customer-exports
+      - reference-id: tlp-org-risk-context
+        entry-id: telemetry
+    harm: Confidentiality
+    consequence: Every object protected by the key becomes readable to the holder.
+    impact: High
+    likelihood: Possible
+    severity: Medium
+    method: Organization matrix, risk-criteria version 1.0.0
+    rationale: With no control counted, a key that is never rotated gives an exposure a long useful life. Impact is High, below the Critical confidentiality baseline of customer-personal, because one key reads only the objects it protects, not every export.
+    owner:
+      responsible: [risk-owner]
+      accountable: [risk-owner]
+
+  - id: RISK-STORAGE-VULN
+    title: Exploitation of a Known Vulnerability
+    description: A known vulnerability in the storage service software is exploited to read or alter stored objects.
+    group:
+      reference-id: tlp-org-risk-context
+      entry-id: CAT-SECURITY
+    asset-classes:
+      - reference-id: tlp-org-risk-context
+        entry-id: customer-exports
+      - reference-id: tlp-org-risk-context
+        entry-id: telemetry
+    harm: Confidentiality
+    consequence: Stored objects become readable or alterable by the attacker.
+    impact: High
+    likelihood: Possible
+    severity: Medium
+    method: Organization matrix, risk-criteria version 1.0.0
+    rationale: With no control counted, the storage service software carries known vulnerabilities between releases. Impact is High, below the Critical confidentiality baseline of customer-personal, because the known vulnerabilities of this service reach single objects, not bulk reads of every export.
+    owner:
+      responsible: [risk-owner]
+      accountable: [risk-owner]
+
+# The treatment decided for each risk; the red and amber Policies state the residual their controls leave.
+# A risk may carry more than one treatment kind: RISK-EXPORT-DISCLOSURE is mitigated and shared, and
+# RISK-STORAGE-VULN is mitigated, with what the mitigation leaves accepted within a bound.
+treatments:
+  mitigated:
+    - id: MIT-EXPORT-DISCLOSURE
+      risk: RISK-EXPORT-DISCLOSURE
+    - id: MIT-TELEMETRY-TAMPER
+      risk: RISK-TELEMETRY-TAMPER
+    - id: MIT-KEY-COMPROMISE
+      risk: RISK-KEY-COMPROMISE
+      description: Rotate and protect encryption keys so an exposed key stays useful only briefly.
+    - id: MIT-STORAGE-VULN
+      risk: RISK-STORAGE-VULN
+      description: Scan the service weekly and remediate findings that fall outside the accepted bound.
+  accepted:
+    - id: ACC-LOG-STREAMING
+      risk: RISK-EXPORT-LOG-LOSS
+      justification: Retained access logs still make tampering detectable, so a second account adds little for export buckets.
+      authority:
+        - risk-owner
+      criteria:
+        - id: CRIT-LOG-RETENTION
+          description: Accepted only while access logs are retained for at least 365 days.
+          parameter: retention-days
+          min: 365
+      review:
+        frequency: P1Y
+        next-review: "2027-12-21T00:00:00Z"
+    - id: ACC-VULN-BELOW-7
+      target-id: MIT-STORAGE-VULN
+      risk: RISK-STORAGE-VULN
+      justification: Findings scored below 7.0 are fixed in the platform's regular release cycle, which is accepted instead of out-of-band patching.
+      authority:
+        - risk-owner
+      # The bound follows CVSS's own bands: 6.9 is the top of Medium, so a finding under 7.0 is inside
+      # this acceptance and one at 7.0 or above (High or Critical) is not. The red Policy's vulnerability
+      # scanning plan names this criterion and records the measured cvss-score.
+      criteria:
+        - id: CRIT-CVSS-BELOW-7
+          description: Accepted only for findings with a CVSS score below 7.0.
+          parameter: cvss-score
+          max: 6.9
+      review:
+        frequency: P6M
+        next-review: "2027-06-21T00:00:00Z"
+  shared:
+    - id: SHR-EXPORT-BREACH-COST
+      risk: RISK-EXPORT-DISCLOSURE
+      party: cyber-insurer
+      agreement:
+        reference-id: cyber-insurance-agreement
+      justification: The insurer carries the financial cost of a notified breach of customer exports.

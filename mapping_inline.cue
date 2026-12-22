@@ -48,13 +48,37 @@ package gemara
 	remarks?: string
 }
 
+// EntryReference names one entry in the artifact a #MultiEntryMapping refers to.
+// Exactly one of entry-id and reference-id must be set; reference-id is deprecated.
+#EntryReference: {
+	// entry-id names one entry in the referenced artifact
+	"entry-id"?: string @go(EntryId)
+
+	// reference-id is deprecated for v1 and removed in v2; use entry-id.
+	"reference-id"?: string @go(ReferenceId)
+
+	// remarks is prose regarding the mapped entry or the mapping relationship
+	remarks?: string
+}
+
 // MultiEntryMapping represents a mapping to an external reference with one or more entries.
+// reference-id names an entry in this artifact's mapping-references; each item in
+// entries names one entry of that artifact.
 #MultiEntryMapping: {
 	// top-level reference to the MappingReference entry
 	#ArtifactMapping
 
-	// entries is a list of mapping entries
-	entries: [#ArtifactMapping, ...#ArtifactMapping] @go(Entries)
+	// entries lists the entries of the referenced artifact
+	entries!: [#EntryReference, ...#EntryReference] @go(Entries)
+
+	// each entry sets exactly one of entry-id and reference-id
+	_entryIdentifiedOnce: {for i, e in entries {
+		// len(entries) is only comparable once the list is concrete data; the bare
+		// schema's open placeholder element is skipped.
+		if len(entries) > 0 {
+			"\(i)": len([for k, _ in e if k == "entry-id" || k == "reference-id" {1}]) & 1
+		}
+	}}
 }
 
 // EntryMapping represents how a specific entry maps to a MappingReference.

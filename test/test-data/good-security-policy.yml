@@ -59,30 +59,18 @@ contacts:
   accountable:
     - cpo
 
-scope:
-  in:
-    geopolitical:
-      - "European Union"
-      - "California"
-      - "United Kingdom"
-    technologies:
-      - "Customer Data Systems"
-      - "Analytics Platforms"
-      - "Marketing Tools"
-      - "HR Information Systems"
+# round 3: scope is assets only; this fixture had no assets, so its scope dropped
+# geopolitical: ["European Union", "California", "United Kingdom"]; technologies: ["Customer Data Systems", "Analytics Platforms", "Marketing Tools", "HR Information Systems"]
+scope: {}
 
-imports:
-  guidance:
-    - reference-id: "GDPR"
-      constraints:
-        - id: "gdpr-encryption-constraint"
-          target-id: "Art. 32"
-          text: "Enhanced technical and organizational measures for data security"
-  catalogs:
+requirements:
+  controls:
     - reference-id: "CCPA"
+      entries:
+        - entry-id: "1798.150"
       constraints:
         - id: "ccpa-consumer-rights"
-          target-id: "1798.150"
+          entry-id: "1798.150"
           text: "Enhanced consumer rights implementation"
 
 adherence:

@@ -1,0 +1,180 @@
+# Stress case J1 (the gemara#636 discussion): one threat, unauthorized access to the production
+# network, gives four risks, each limited to some business units. #Risk has no unit field,
+# so the unit limit is carried by asset classes. Round 3: the register's scope assets now say
+# which unit holds which class, but a risk still names classes, not assets.
+metadata:
+  id: stress-web-business-register
+  type: RiskCatalog
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Register in which one threat gives four risks, each limited to some business units through asset classes
+  author:
+    id: risk-management-team
+    name: Risk Management Team
+    type: Human
+  mapping-references:
+    - id: web-business-threats
+      title: Web Business Threat Model
+      version: "1.0.0"
+    - id: web-business-capabilities
+      title: Web Business Capabilities
+      version: "1.0.0"
+
+title: Commercial Website Risk Register
+
+groups:
+  - id: CAT-SECURITY
+    title: Security Risk
+    description: Unauthorized access to data or to business functions.
+    appetite: Low
+    max-severity: Medium
+
+asset-classes:
+  # held by the customer website, invoicing and shipping; not by the warehouse
+  - id: customer-personal-data
+    title: Customer personal data
+    description: Names, addresses and contact details of customers.
+    capabilities:
+      - reference-id: web-business-capabilities
+        entries:
+          - entry-id: CAP-VPN-ACCESS
+  # held by invoicing
+  - id: invoices
+    title: Invoices
+    description: Invoices issued to customers.
+    capabilities:
+      - reference-id: web-business-capabilities
+        entries:
+          - entry-id: CAP-VPN-ACCESS
+  # held by invoicing
+  - id: financial-records
+    title: Financial records
+    description: Payment and accounting records.
+    capabilities:
+      - reference-id: web-business-capabilities
+        entries:
+          - entry-id: CAP-VPN-ACCESS
+  # held by the warehouse and the customer website
+  - id: orders
+    title: Orders
+    description: Customer orders and their fulfilment state.
+    capabilities:
+      - reference-id: web-business-capabilities
+        entries:
+          - entry-id: CAP-VPN-ACCESS
+
+# The units' holdings, as assets: each unit's resources matched as instances of the classes it holds.
+# The warehouse holds orders only, so no customer-personal-data asset matches warehouse resources.
+scope:
+  assets:
+    # customer website
+    - id: "website-customer-data"
+      asset-class:
+        reference-id: "stress-web-business-register"
+        entry-id: "customer-personal-data"
+      resources:
+        ids:
+          - "website-*"
+    - id: "website-orders"
+      asset-class:
+        reference-id: "stress-web-business-register"
+        entry-id: "orders"
+      resources:
+        ids:
+          - "website-*"
+    # invoicing
+    - id: "invoicing-customer-data"
+      asset-class:
+        reference-id: "stress-web-business-register"
+        entry-id: "customer-personal-data"
+      resources:
+        ids:
+          - "invoicing-*"
+    - id: "invoicing-invoices"
+      asset-class:
+        reference-id: "stress-web-business-register"
+        entry-id: "invoices"
+      resources:
+        ids:
+          - "invoicing-*"
+    - id: "invoicing-financial-records"
+      asset-class:
+        reference-id: "stress-web-business-register"
+        entry-id: "financial-records"
+      resources:
+        ids:
+          - "invoicing-*"
+    # shipping
+    - id: "shipping-customer-data"
+      asset-class:
+        reference-id: "stress-web-business-register"
+        entry-id: "customer-personal-data"
+      resources:
+        ids:
+          - "shipping-*"
+    # warehouse
+    - id: "warehouse-orders"
+      asset-class:
+        reference-id: "stress-web-business-register"
+        entry-id: "orders"
+      resources:
+        ids:
+          - "warehouse-*"
+
+risks:
+  - id: RISK-PERSONAL-DATA-EXTRACTION
+    title: Extraction of Customer Personal Data
+    description: An intruder on the production network copies customer personal data (customer website, invoicing, shipping).
+    group:
+      reference-id: stress-web-business-register
+      entry-id: CAT-SECURITY
+    asset-classes:
+      - reference-id: stress-web-business-register
+        entry-id: customer-personal-data
+    harm: Confidentiality
+    threats:
+      - reference-id: web-business-threats
+        entries:
+          - entry-id: THR-PROD-NETWORK-ACCESS
+  - id: RISK-FALSE-INVOICE
+    title: Creation of False Invoices
+    description: An intruder on the production network issues invoices that were never earned (invoicing).
+    group:
+      reference-id: stress-web-business-register
+      entry-id: CAT-SECURITY
+    asset-classes:
+      - reference-id: stress-web-business-register
+        entry-id: invoices
+    harm: Integrity
+    threats:
+      - reference-id: web-business-threats
+        entries:
+          - entry-id: THR-PROD-NETWORK-ACCESS
+  - id: RISK-FINANCIAL-DATA-EXTRACTION
+    title: Extraction of Financial Data
+    description: An intruder on the production network copies payment and accounting records (invoicing).
+    group:
+      reference-id: stress-web-business-register
+      entry-id: CAT-SECURITY
+    asset-classes:
+      - reference-id: stress-web-business-register
+        entry-id: financial-records
+    harm: Confidentiality
+    threats:
+      - reference-id: web-business-threats
+        entries:
+          - entry-id: THR-PROD-NETWORK-ACCESS
+  - id: RISK-FRAUDULENT-ORDERS
+    title: Fraudulent Orders
+    description: An intruder on the production network places or alters orders (warehouse, customer website).
+    group:
+      reference-id: stress-web-business-register
+      entry-id: CAT-SECURITY
+    asset-classes:
+      - reference-id: stress-web-business-register
+        entry-id: orders
+    harm: Integrity
+    threats:
+      - reference-id: web-business-threats
+        entries:
+          - entry-id: THR-PROD-NETWORK-ACCESS

@@ -21,20 +21,26 @@ target:
   uri: "https://github.com/gemaraproj/gemara"
   environment: production
 
+opinion: Passed
+
 summary: "Digest format validation test."
 
-criteria:
-  - reference-id: github-api
+policy:
+  reference-id: github-api
 
-results:
-  - id: AR-QA-01
-    title: "Dependency manifests present"
-    type: Observation
-    description: "Repository includes dependency manifests."
-    criteria-reference:
-      reference-id: github-api
-      entries:
-        - reference-id: OSPS-QA-02
+objectives:
+  - "Establish that the audited requirement is met."
+
+verifications:
+  - effective-requirement:
+      control:
+        reference-id: github-api
+        entry-id: OSPS-QA-02
+      requirement:
+        reference-id: github-api
+        entry-id: OSPS-QA-02.01
+      text: "The project MUST keep dependency manifests for its dependencies."
+    outcome: Satisfied
     evidence:
       - id: EV-QA-01
         type: api-response

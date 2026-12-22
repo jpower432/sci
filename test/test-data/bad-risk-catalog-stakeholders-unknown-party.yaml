@@ -29,9 +29,14 @@ stakeholders:
     - role-id: accountable
       party-ids: [unknown-party]
 
+# round 3: scope is assets only; this fixture had no assets, so its scope dropped
+# technologies: ["Example system"]
+scope: {}
+
 risks:
   - id: RISK-001
     title: Risk One
     description: Risk description
-    group: CAT-TEST
-    severity: Low
+    group:
+      reference-id: BAD-STAKEHOLDERS-UNKNOWN-PARTY
+      entry-id: CAT-TEST

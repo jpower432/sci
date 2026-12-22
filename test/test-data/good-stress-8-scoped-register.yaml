@@ -1,0 +1,58 @@
+# Stress scenario 8: a scoped register that extends good-stress-8-org-register.yaml. It shares
+# the parent's threat (CCC.Core.TH01) and asset class (customer-records) and defines its own risk,
+# reusing the parent risk's id with a different rating. Since the 0003 review a child inherits no
+# risks and may not redeclare a parent's id; CUE sees one file, so this validates, and a tool rejects
+# the pair.
+metadata:
+  id: stress-scoped-register
+  type: RiskCatalog
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Scoped register extending the organization register, sharing its threat and asset class and defining its own risk under the parent risk's id
+  author:
+    id: risk-management-team
+    name: Risk Management Team
+    type: Human
+  mapping-references:
+    - id: stress-org-register
+      title: Organization Risk Register
+      version: "1.0.0"
+    - id: ccc-core-threats
+      title: CCC Core Threats
+      version: "2025.10"
+
+title: Object Storage Risk Register
+
+extends:
+  - reference-id: stress-org-register
+
+# customer records stored as objects: the parent's asset class, matched in object storage only
+scope:
+  assets:
+    - id: "customer-record-objects"
+      asset-class:
+        reference-id: "stress-org-register"
+        entry-id: "customer-records"
+      resources:
+        uris:
+          - "s3://*"
+
+risks:
+  - id: RISK-ACCESS-MISCONFIG
+    title: Customer Records Read Through a Public Bucket
+    description: A bucket policy made public exposes customer records stored as objects.
+    group:
+      reference-id: stress-org-register
+      entry-id: CAT-SECURITY
+    asset-classes:
+      - reference-id: stress-org-register
+        entry-id: customer-records
+    harm: Confidentiality
+    impact: Critical
+    likelihood: Likely
+    severity: Critical
+    rationale: Bucket policies are edited by many teams and one public grant exposes every object.
+    threats:
+      - reference-id: ccc-core-threats
+        entries:
+          - entry-id: CCC.Core.TH01

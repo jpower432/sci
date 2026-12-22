@@ -19,6 +19,19 @@ import "list"
 	// front-matter provides introductory text for the document to be used during rendering
 	"front-matter"?: string @go(FrontMatter) @yaml("front-matter,omitempty")
 
+	// applicability-groups is a list of groups (such as levels) that guidelines name in their applicability; ids must be unique
+	AG="applicability-groups"?: [#Group, ...#Group] @go(ApplicabilityGroups) @yaml("applicability-groups,omitempty")
+
+	// applicability group ids must be unique
+	if AG != _|_ {
+		_uniqueApplicabilityGroupIds: {for i, g in AG {(g.id): "applicability-groups[\(i)]"}}
+	}
+
+	// applicability groups may be declared in at most one place: top-level applicability-groups, or the deprecated metadata.applicability-groups
+	if AG != _|_ {
+		_applicabilityGroupsDeclaredOnce: len([if metadata."applicability-groups" != _|_ {1}]) & 0
+	}
+
 	// guidelines is a list of unique guidelines defined by this catalog
 	guidelines?: [#Guideline, ...#Guideline] @go(Guidelines)
 
@@ -41,7 +54,7 @@ import "list"
 				_seeAlsoValidation: "\(i)-\(j)": _validGuidelineIds & list.Contains(sa)
 			}
 		}
-		let _validApplicabilityIds = [if metadata."applicability-groups" != _|_ for ag in metadata."applicability-groups" {ag.id}]
+		let _validApplicabilityIds = [if AG != _|_ for ag in AG {ag.id}, if metadata."applicability-groups" != _|_ for ag in metadata."applicability-groups" {ag.id}]
 		for i, g in guidelines if g.applicability != _|_ {
 			for j, a in g.applicability {
 				_applicabilityValidation: "\(i)-\(j)": _validApplicabilityIds & list.Contains(a)
@@ -85,7 +98,7 @@ import "list"
 	// extends is an id for a guideline which this guideline adds to, in this document or elsewhere
 	extends?: #EntryMapping @go(Extends,optional=nillable)
 
-	// applicability specifies the contexts in which this guideline applies
+	// applicability lists every applicability group (level) at which this guideline binds; values are ids from the catalog's applicability-groups; membership is listed, never computed from the order of levels; a guideline with no groups can be selected only by id
 	applicability?: [string, ...string] @go(Applicability)
 
 	// rationale provides the context for this guideline

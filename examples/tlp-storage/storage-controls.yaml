@@ -1,0 +1,97 @@
+# Storage controls with TLP applicability levels. Each requirement lists the levels
+# at which it binds; nothing is computed from the order of levels.
+#   - TLP.ENC.AR01 and TLP.ACC.AR01 stack: they bind at all three levels.
+#   - TLP.KEY.AR01 and TLP.KEY.AR02 replace one another: 180 days at amber only,
+#     90 days at red only, so a Policy never selects both.
+#   - TLP.ENC.AR02 carries a precondition in its text.
+#   - TLP.VUL.AR01 binds at amber and red; the register's acceptance of findings below CVSS 7.0 is measured
+#     by the red Policy's plan for it.
+metadata:
+  id: tlp-storage-controls
+  type: ControlCatalog
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Controls for a cloud storage service handling TLP-classified data, with replacing key rotation levels, one precondition and a vulnerability scanning requirement
+  author:
+    id: storage-security-team
+    name: Storage Security Team
+    type: Human
+
+title: Storage Service Control Catalog
+
+applicability-groups:
+  - id: tlp-clear
+    title: TLP:CLEAR
+    description: Data that may be disclosed without restriction.
+  - id: tlp-amber
+    title: TLP:AMBER
+    description: Data limited to the organization and the parties that need it.
+  - id: tlp-red
+    title: TLP:RED
+    description: Data limited to named recipients, such as customer personal data.
+
+groups:
+  - id: data-protection
+    title: Data Protection
+    description: Encryption and key management for stored objects.
+  - id: access
+    title: Access and Exposure
+    description: Logging and exposure of stored objects.
+  - id: vulnerability
+    title: Vulnerability Management
+    description: Finding and fixing known vulnerabilities in the storage service.
+
+controls:
+  - id: TLP.ENC
+    group: data-protection
+    title: Encrypt Stored Objects
+    objective: Keep stored objects unreadable to anyone without the key.
+    assessment-requirements:
+      - id: TLP.ENC.AR01
+        text: Objects MUST be encrypted at rest.
+        applicability: [tlp-clear, tlp-amber, tlp-red]
+      - id: TLP.ENC.AR02
+        text: If cross-region replication is configured, replicas MUST be encrypted with a customer-managed key.
+        applicability: [tlp-amber, tlp-red]
+        recommendation: Record the replication setting on the bucket so an evaluator can check the precondition.
+  - id: TLP.KEY
+    group: data-protection
+    title: Rotate Encryption Keys
+    objective: Limit how long an exposed key stays useful.
+    assessment-requirements:
+      - id: TLP.KEY.AR01
+        text: Encryption keys MUST be rotated within 180 days.
+        applicability: [tlp-amber]
+      - id: TLP.KEY.AR02
+        text: Encryption keys MUST be rotated within 90 days.
+        applicability: [tlp-red]
+  - id: TLP.ACC
+    group: access
+    title: Log Access to Stored Objects
+    objective: Make access to stored objects reviewable after the fact.
+    assessment-requirements:
+      - id: TLP.ACC.AR01
+        text: Access to buckets MUST be logged.
+        applicability: [tlp-clear, tlp-amber, tlp-red]
+      - id: TLP.ACC.AR02
+        text: Access logs MUST be retained for 365 days.
+        applicability: [tlp-red]
+      - id: TLP.ACC.AR03
+        text: Access logs MUST be streamed to a separate account.
+        applicability: [tlp-red]
+  - id: TLP.EXP
+    group: access
+    title: Limit Export Exposure
+    objective: Keep customer exports available to their recipients only, and only for as long as needed.
+    assessment-requirements:
+      - id: TLP.EXP.AR01
+        text: Export download links MUST expire within 24 hours.
+        applicability: [tlp-red]
+  - id: TLP.VUL
+    group: vulnerability
+    title: Scan for Vulnerabilities
+    objective: Find known vulnerabilities in the storage service before they are exploited.
+    assessment-requirements:
+      - id: TLP.VUL.AR01
+        text: The storage service MUST be scanned for known vulnerabilities weekly, and each finding MUST be scored with CVSS.
+        applicability: [tlp-amber, tlp-red]

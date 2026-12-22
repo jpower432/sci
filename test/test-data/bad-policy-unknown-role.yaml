@@ -4,6 +4,10 @@ metadata:
   gemara-version: "1.1.0"
   description: "Policy with unknown role in contacts"
   version: "1.0.0"
+  mapping-references:
+    - id: "NIST-800-53"
+      title: "NIST Special Publication 800-53"
+      version: "Rev. 5"
   author:
     id: security-team
     name: "Security Team"
@@ -30,14 +34,15 @@ contacts:
   accountable:
     - unknown-role
 
-scope:
-  in:
-    technologies:
-      - "Cloud Computing"
+# round 3: scope is assets only; this fixture had no assets, so its scope dropped
+# technologies: ["Cloud Computing"]
+scope: {}
 
-imports:
-  catalogs:
+requirements:
+  controls:
     - reference-id: "NIST-800-53"
+      entries:
+        - entry-id: "AC-1"
 
 adherence:
   non-compliance: "Non-compliant systems will be quarantined pending remediation"

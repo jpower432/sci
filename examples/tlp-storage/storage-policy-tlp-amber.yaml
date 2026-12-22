@@ -1,0 +1,137 @@
+# Policy for telemetry buckets, which hold confidential data (TLP:AMBER).
+# Resolved selection: the baseline's two requirements (TLP.ENC.AR01, TLP.ACC.AR01),
+# plus item A at tlp-amber (TLP.ENC.AR01, TLP.ENC.AR02, TLP.KEY.AR01, TLP.ACC.AR01, TLP.VUL.AR01), plus item B
+# (TLP.ACC.AR02, a red-only requirement added for one register mitigation). Item C adds nothing: it
+# names the register mitigations two amber requirements carry.
+# It holds no risks or treatments: those are in tlp-storage-risk-assessment, which it shares with the red Policy.
+metadata:
+  id: storage-policy-tlp-amber
+  type: Policy
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Policy for telemetry storage that extends the organization baseline, adopts the amber level of the storage controls, and tailors up with one red-only requirement for a register mitigation
+  author:
+    id: security-team
+    name: Security Team
+    type: Human
+  mapping-references:
+    - id: tlp-storage-controls
+      title: Storage Service Control Catalog
+      version: "1.0.0"
+    - id: tlp-org-risk-context
+      title: Organization Risk Assessment Context
+      version: "1.0.0"
+    - id: tlp-storage-risk-assessment
+      title: Object Storage Service Risk Assessment
+      version: "1.0.0"
+    - id: org-baseline-policy
+      title: Organization Storage Baseline Policy
+      version: "1.0.0"
+
+title: Telemetry Storage Policy (TLP:AMBER)
+
+stakeholders:
+  parties:
+    - id: security-lead
+      name: Security Lead
+      type: Human
+  roles:
+    - id: security-owner
+      title: Security Owner
+    - id: risk-owner
+      title: Risk Owner
+  assignments:
+    - role-id: security-owner
+      party-ids: [security-lead]
+    - role-id: risk-owner
+      party-ids: [security-lead]
+
+contacts:
+  responsible:
+    - security-owner
+  accountable:
+    - security-owner
+
+scope:
+  # the asset's technologies and data classification are its asset class's dimensions in the register
+  # the governed buckets: real resources matched as instances of the organization's asset class,
+  # carrying the applicability level their data needs
+  assets:
+    - id: "telemetry-buckets"
+      asset-class:
+        reference-id: "tlp-org-risk-context"
+        entry-id: "telemetry"
+      resources:
+        uris:
+          - "s3://acme-telemetry-*"
+        environments:
+          - "production"
+      applicability:
+        - "tlp-amber"
+
+extends:
+  reference-id: org-baseline-policy
+
+requirements:
+  controls:
+    # item A: every requirement at the amber level
+    - reference-id: tlp-storage-controls
+      weight: Medium
+      applicability:
+        - tlp-amber
+      # amber applies because the telemetry asset in scope carries tlp-amber in its applicability
+    # item B: one requirement only the red level carries, added for the tampering risk
+    - reference-id: tlp-storage-controls
+      entries:
+        - entry-id: TLP.ACC.AR02
+          weight: High
+          justification:
+            text: A year of retained access logs lets a reviewer detect altered telemetry.
+            mitigates:
+              reference-id: "tlp-storage-risk-assessment"
+              entry-id: "MIT-TELEMETRY-TAMPER"
+    # item C: no new selection. Both requirements are already selected at tlp-amber; this item names
+    # the register mitigation each carries, since both risks harm telemetry as well as exports
+    - reference-id: tlp-storage-controls
+      entries:
+        - entry-id: TLP.KEY.AR01
+          justification:
+            text: Rotating keys within 180 days limits how long an exposed key can read telemetry.
+            mitigates:
+              reference-id: "tlp-storage-risk-assessment"
+              entry-id: "MIT-KEY-COMPROMISE"
+        - entry-id: TLP.VUL.AR01
+          justification:
+            text: Weekly scans find the vulnerabilities the register's mitigation remediates.
+            mitigates:
+              reference-id: "tlp-storage-risk-assessment"
+              entry-id: "MIT-STORAGE-VULN"
+
+residuals:
+  - treatment:
+      reference-id: "tlp-storage-risk-assessment"
+      entry-id: "MIT-TELEMETRY-TAMPER"
+    severity: Low
+    likelihood: Unlikely
+    rationale: Retained access logs make tampering detectable, so the residual stays Low.
+    accepted-by: risk-owner
+    accepted: "2026-12-01T00:00:00Z"
+  - treatment:
+      reference-id: "tlp-storage-risk-assessment"
+      entry-id: "MIT-KEY-COMPROMISE"
+    severity: Medium
+    likelihood: Unlikely
+    rationale: Rotating keys within 180 days shortens an exposed key's useful life, but a telemetry key can stay useful for months.
+    accepted-by: risk-owner
+    accepted: "2026-12-01T00:00:00Z"
+  - treatment:
+      reference-id: "tlp-storage-risk-assessment"
+      entry-id: "MIT-STORAGE-VULN"
+    severity: Medium
+    likelihood: Unlikely
+    rationale: Weekly scans find known vulnerabilities between releases. This Policy measures no CVSS bound, so the acceptance below 7.0 goes unchecked here and the residual relies on remediation.
+    accepted-by: risk-owner
+    accepted: "2026-12-01T00:00:00Z"
+
+adherence:
+  non-compliance: Non-compliant buckets are reported to the security owner and quarantined pending remediation.

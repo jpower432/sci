@@ -1,0 +1,22 @@
+metadata:
+  id: TEST-GUIDANCE-AG-BOTH-EMPTY
+  type: GuidanceCatalog
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Guidance catalog declaring applicability groups both at the top level and in metadata, with no guidelines.
+  author:
+    id: test
+    name: Test Author
+    type: Human
+  applicability-groups:
+    - id: production
+      title: Production
+      description: Production environments.
+
+applicability-groups:
+  - id: production
+    title: Production
+    description: Production environments.
+
+title: Applicability Groups In Both Places Without Guidelines
+type: Standard

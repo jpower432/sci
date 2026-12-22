@@ -14,18 +14,150 @@ fixtures:
     schema:
       expect: ok
 
+
   - files: [examples/ai-agent/atr-categories-to-capabilities-mapping.yaml]
     definition: '#MappingDocument'
     description: 'valid ATR categories to capabilities mapping'
     schema:
       expect: ok
 
-  - files: [test/test-data/bad-audit-log-duplicate-result-id.yaml]
+
+  - files: [examples/tlp-storage/audit-tlp-red-2026q4.yaml]
     definition: '#AuditLog'
-    description: 'audit log with duplicate result id'
+    description: 'audit of the red storage Policy for one bucket: resolved selection, fidelity checks, method validation, rotation finding, an actual residual for each of the four target residuals, a CVSS acceptance criterion that holds, guideline coverage'
+    schema:
+      expect: ok
+
+
+  - files: [examples/tlp-storage/eval-dev-config-run-2026-12-15.yaml]
+    definition: '#EvaluationLog'
+    description: 'evaluation run whose selection comes from the run configuration at the clear level, with no Policy'
+    schema:
+      expect: ok
+
+
+  - files: [examples/tlp-storage/eval-export-bucket-2026-12-15.yaml]
+    definition: '#EvaluationLog'
+    description: 'evaluation of the export bucket selected by the red Policy, with a Not Applicable replication result and a failed 90-day rotation'
+    schema:
+      expect: ok
+
+
+  - files: [examples/tlp-storage/org-baseline-policy.yaml]
+    definition: '#Policy'
+    description: 'organization baseline Policy scoped by two assets, adopting one guideline with a binding and selecting org-wide entries by id, one implementing the guideline'
+    schema:
+      expect: ok
+
+
+  - files: [examples/tlp-storage/org-risk-catalog.yaml]
+    definition: '#RiskCatalog'
+    description: 'organization risk catalog holding classifications, asset classes and criteria with no risks'
+    schema:
+      expect: ok
+
+
+  - files: [examples/tlp-storage/storage-controls.yaml]
+    definition: '#ControlCatalog'
+    description: 'storage controls with TLP applicability groups, a replacing rotation pair, a stacking requirement, a precondition and a vulnerability scanning requirement'
+    schema:
+      expect: ok
+
+
+  - files: [examples/tlp-storage/storage-policy-tlp-amber.yaml]
+    definition: '#Policy'
+    description: 'amber storage Policy scoped by one labelled asset, extending the baseline, with a tailoring entry and level-selected entries that mitigate register treatments, and their residuals'
+    schema:
+      expect: ok
+
+
+  - files: [examples/tlp-storage/storage-policy-tlp-red.yaml]
+    definition: '#Policy'
+    description: 'red storage Policy with an exclusion that accepts a register acceptance, residuals for four register treatments, and plans that measure two acceptance criteria, one a CVSS bound'
+    schema:
+      expect: ok
+
+
+  - files: [examples/tlp-storage/storage-risk-catalog.yaml]
+    definition: '#RiskCatalog'
+    description: 'storage service risk register extending the organization context with two scope assets, rated risks, and treatments including a mitigation with a bounded acceptance (CVSS below 7.0)'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/bad-audit-log-actual-within-tolerance.yaml]
+    definition: '#AuditLog'
+    description: 'audit actual residual that still states the removed within-tolerance field'
     schema:
       expect: invalid
-      cue-error: '_uniqueResultIds."RES-001": conflicting values "results[1]" and "results[0]"'
+      cue-error: '"within-tolerance": field not allowed'
+
+
+  - files: [test/test-data/bad-audit-log-band-removed.yaml]
+    definition: '#AuditLog'
+    description: 'audit log with a finding that still sets the removed band field'
+    schema:
+      expect: invalid
+      cue-error: 'band: field not allowed'
+
+
+  - files: [test/test-data/bad-audit-log-case-expected-not-run.yaml]
+    definition: '#AuditLog'
+    description: 'audit log with a validation case whose expected answer is Not Run'
+    schema:
+      expect: invalid
+      cue-error: 'cases.1.expected: conflicting values'
+      # an invalid case does not make the cited validation look undeclared or absent
+      cue-excludes: ['_validationExists']
+
+
+  - files: [test/test-data/bad-audit-log-control-decided-twice.yaml]
+    definition: '#AuditLog'
+    description: 'audit log with two findings that decide the same control'
+    schema:
+      expect: invalid
+      cue-error: '_controlDecidedOnce'
+
+
+  - files: [test/test-data/bad-audit-log-coverage-control-not-verified.yaml]
+    definition: '#AuditLog'
+    description: 'audit log whose guideline coverage names a control no verification covers'
+    schema:
+      expect: invalid
+      cue-error: '_coverageControlVerified'
+
+
+  - files: [test/test-data/bad-audit-log-coverage-finding-not-on-control.yaml]
+    definition: '#AuditLog'
+    description: 'audit log whose guideline coverage cites a finding that decides a different control'
+    schema:
+      expect: invalid
+      cue-error: '_coverageFindingOnControl'
+
+
+  - files: [test/test-data/bad-audit-log-coverage-no-controls-no-rationale.yaml]
+    definition: '#AuditLog'
+    description: 'audit log whose guideline coverage has no controls and no rationale'
+    schema:
+      expect: invalid
+      cue-error: '_rationaleRequired'
+
+
+  - files: [test/test-data/bad-audit-log-duplicate-finding-id.yaml]
+    definition: '#AuditLog'
+    description: 'audit log with two findings that share an id'
+    schema:
+      expect: invalid
+      cue-error: '_uniqueFindingIds'
+
+
+  - files: [test/test-data/bad-audit-log-duplicate-validation-id.yaml]
+    definition: '#AuditLog'
+    description: 'audit log with two method validations that share an id'
+    schema:
+      expect: invalid
+      cue-error: '_uniqueValidationIds'
+
 
   - files: [test/test-data/bad-audit-log-evidence-id-repeated-in-list.yaml]
     definition: '#AuditLog'
@@ -33,6 +165,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'appears more than once in one evidence list'
+
 
   - files: [test/test-data/bad-audit-log-evidence-id-reused-incomplete.yaml]
     definition: '#AuditLog'
@@ -43,12 +176,14 @@ fixtures:
       # an incomplete reused audit evidence item does not hide other errors
       cue-excludes: ['invalid right-hand value']
 
+
   - files: [test/test-data/bad-audit-log-evidence-id-reused.yaml]
     definition: '#AuditLog'
-    description: 'audit log evidence id naming different items in two results'
+    description: 'audit log evidence id naming different items in two verifications'
     schema:
       expect: invalid
-      cue-error: 'names two different evidence items in this log: results.3.evidence.1 differs from results.1.evidence.0'
+      cue-error: 'names two different evidence items in this log: verifications.3.evidence.1 differs from verifications.1.evidence.0'
+
 
   - files: [test/test-data/bad-audit-log-evidence-neither.yaml]
     definition: '#AuditLog'
@@ -59,12 +194,54 @@ fixtures:
       # evidence with neither payload nor source is reported as missing its source
       cue-excludes: ['invalid left-hand value']
 
+
   - files: [test/test-data/bad-audit-log-evidence-source-undeclared.yaml]
     definition: '#AuditLog'
     description: 'audit log evidence source that is not declared'
     schema:
       expect: invalid
-      cue-error: 'not declared in metadata.mapping-references'
+      cue-error: '_evidenceSourceDeclared'
+
+
+  - files: [test/test-data/bad-audit-log-fidelity-fail-without-finding.yaml]
+    definition: '#AuditLog'
+    description: 'audit log with a Not Satisfied fidelity check and no finding on its control'
+    schema:
+      expect: invalid
+      cue-error: '_verificationNeedsFinding'
+
+
+  - files: [test/test-data/bad-audit-log-fidelity-no-aspect.yaml]
+    definition: '#AuditLog'
+    description: 'audit log with a fidelity check that has no aspect'
+    schema:
+      expect: invalid
+      cue-error: 'aspect'
+
+
+  - files: [test/test-data/bad-audit-log-finding-control-not-verified.yaml]
+    definition: '#AuditLog'
+    description: 'audit log with a finding on a control no verification covers'
+    schema:
+      expect: invalid
+      cue-error: '_findingControlVerified'
+
+
+  - files: [test/test-data/bad-audit-log-finding-no-subject.yaml]
+    definition: '#AuditLog'
+    description: 'audit log with a finding that names neither a control nor a risk'
+    schema:
+      expect: invalid
+      cue-error: '_findingHasSubject'
+
+
+  - files: [test/test-data/bad-audit-log-finding-severity.yaml]
+    definition: '#AuditLog'
+    description: 'audit log with a finding that still sets the removed severity field'
+    schema:
+      expect: invalid
+      cue-error: 'severity: field not allowed'
+
 
   - files: [test/test-data/bad-audit-log-invalid-digest.yaml]
     definition: '#AuditLog'
@@ -72,6 +249,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'invalid value "SHA256:invalidbecauseuppercasealgorithm"'
+
 
   - files: [test/test-data/bad-audit-log-mapping-reference-missing-id.yaml]
     definition: '#AuditLog'
@@ -82,12 +260,38 @@ fixtures:
       # a mapping reference with no id does not make audit evidence undeclared
       cue-excludes: ['not declared in metadata.mapping-references']
 
-  - files: [test/test-data/bad-audit-log-no-result-type.yaml]
+
+  - files: [test/test-data/bad-audit-log-non-validation-cites-validation.yaml]
     definition: '#AuditLog'
-    description: 'audit log results without result type'
+    description: 'audit log whose Method check cites a validation'
     schema:
       expect: invalid
-      cue-error: 'results.0.type: incomplete value "Gap" | "Finding" | "Observation" | "Strength"'
+      cue-error: '_validationOnlyOnValidationCheck'
+
+
+  - files: [test/test-data/bad-audit-log-not-compliant-no-degree.yaml]
+    definition: '#AuditLog'
+    description: 'audit log with a Not Compliant control finding that states no degree'
+    schema:
+      expect: invalid
+      cue-error: '_degreeRequired'
+
+
+  - files: [test/test-data/bad-audit-log-observation-control-undeclared.yaml]
+    definition: '#AuditLog'
+    description: 'observation naming a control in a catalog metadata does not declare'
+    schema:
+      expect: invalid
+      cue-error: '_referenceDeclared."observations[0] control UNDECLARED-CATALOG'
+
+
+  - files: [test/test-data/bad-audit-log-observation-id-duplicate.yaml]
+    definition: '#AuditLog'
+    description: 'observation reusing the id of a finding'
+    schema:
+      expect: invalid
+      cue-error: '_uniqueFindingIds."F-DO-01"'
+
 
   - files: [test/test-data/bad-audit-log-owner-without-stakeholders.yaml]
     definition: '#AuditLog'
@@ -96,12 +300,54 @@ fixtures:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("auditor")'
 
+
+  - files: [test/test-data/bad-audit-log-plan-without-fidelity.yaml]
+    definition: '#AuditLog'
+    description: 'audit log with a verification bound to a plan and no fidelity check'
+    schema:
+      expect: invalid
+      cue-error: '_planNeedsFidelity'
+
+
+  - files: [test/test-data/bad-audit-log-reference-undeclared.yaml]
+    definition: '#AuditLog'
+    description: 'audit log whose policy names a reference the metadata does not declare'
+    schema:
+      expect: invalid
+      cue-error: '_referenceDeclared'
+
+
+  - files: [test/test-data/bad-audit-log-residual-missing-actual.yaml]
+    definition: '#AuditLog'
+    description: 'audit log with a residual that states no actual severity'
+    schema:
+      expect: invalid
+      cue-error: 'actual'
+
+
+  - files: [test/test-data/bad-audit-log-residual-no-degree.yaml]
+    definition: '#AuditLog'
+    description: 'audit log with a Not Compliant control finding that carries a residual and states no degree'
+    schema:
+      expect: invalid
+      cue-error: '_degreeRequired'
+
+
+  - files: [test/test-data/bad-audit-log-residual-target-renamed.yaml]
+    definition: '#AuditLog'
+    description: 'audit log whose actual residual uses the removed name target for the target residual'
+    schema:
+      expect: invalid
+      cue-error: 'target: field not allowed'
+
+
   - files: [test/test-data/bad-audit-log-retention-empty.yaml]
     definition: '#AuditLog'
     description: 'retention block with no obligations'
     schema:
       expect: invalid
       cue-error: 'obligations'
+
 
   - files: [test/test-data/bad-audit-log-retention-holds.yaml]
     definition: '#AuditLog'
@@ -110,6 +356,7 @@ fixtures:
       expect: invalid
       cue-error: 'holds: field not allowed'
 
+
   - files: [test/test-data/bad-audit-log-retention-missing-effective.yaml]
     definition: '#AuditLog'
     description: 'retention obligation reference without an effective instant'
@@ -117,12 +364,14 @@ fixtures:
       expect: invalid
       cue-error: 'obligations.1.effective'
 
-  - files: [test/test-data/bad-audit-log-undeclared-criteria.yaml]
+
+  - files: [test/test-data/bad-audit-log-risk-decided-twice.yaml]
     definition: '#AuditLog'
-    description: 'audit result referencing undeclared criteria'
+    description: 'audit log with two findings that each decide the same risk alone'
     schema:
       expect: invalid
-      cue-error: 'does not satisfy list.Contains("OSPS")'
+      cue-error: '_riskDecidedOnce'
+
 
   - files: [test/test-data/bad-audit-log-unknown-consulted-role.yaml]
     definition: '#AuditLog'
@@ -131,12 +380,14 @@ fixtures:
       expect: invalid
       cue-error: '_auditOwnerValidationCons."0": invalid value ["auditor"] (does not satisfy list.Contains("unknown-role"))'
 
+
   - files: [test/test-data/bad-audit-log-unknown-informed-role.yaml]
     definition: '#AuditLog'
     description: 'audit log with unknown role id in owner.informed'
     schema:
       expect: invalid
       cue-error: '_auditOwnerValidationInfo."0": invalid value ["auditor"] (does not satisfy list.Contains("unknown-role"))'
+
 
   - files: [test/test-data/bad-audit-log-unknown-responsible-role.yaml]
     definition: '#AuditLog'
@@ -145,12 +396,22 @@ fixtures:
       expect: invalid
       cue-error: '_auditOwnerValidationResp."0": invalid value ["auditor"] (does not satisfy list.Contains("unknown-role"))'
 
+
   - files: [test/test-data/bad-audit-log-unknown-role.yaml]
     definition: '#AuditLog'
     description: 'audit log with unknown role id'
     schema:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("unknown-role")'
+
+
+  - files: [test/test-data/bad-audit-log-unsatisfied-without-finding.yaml]
+    definition: '#AuditLog'
+    description: 'audit log with a Not Satisfied verification and no finding on its control'
+    schema:
+      expect: invalid
+      cue-error: '_verificationNeedsFinding'
+
 
   - files: [test/test-data/bad-audit-log-uri-no-scheme.yaml]
     definition: '#AuditLog'
@@ -159,12 +420,14 @@ fixtures:
       expect: invalid
       cue-error: 'target.uri: invalid value "github.com/gemaraproj/gemara"'
 
+
   - files: [test/test-data/bad-audit-log-url-invalid-scheme.yaml]
     definition: '#AuditLog'
     description: 'audit log mapping reference url with a non-alphabetic scheme'
     schema:
       expect: invalid
       cue-error: 'metadata."mapping-references".1.url: invalid value "2oci://baseline.openssf.org"'
+
 
   - files: [test/test-data/bad-audit-log-url-no-scheme.yaml]
     definition: '#AuditLog'
@@ -175,12 +438,38 @@ fixtures:
       # one bad mapping reference does not make audit evidence undeclared
       cue-excludes: ['not declared in metadata.mapping-references']
 
-  - files: [test/test-data/bad-audit-log.yaml]
+
+  - files: [test/test-data/bad-audit-log-validation-check-no-method.yaml]
     definition: '#AuditLog'
-    description: 'audit log missing summary criteria and results'
+    description: 'audit log whose Validation check names no method'
     schema:
       expect: invalid
-      cue-error: 'summary: incomplete value string'
+      cue-error: '_validationNeedsMethod'
+
+
+  - files: [test/test-data/bad-audit-log-validation-not-found.yaml]
+    definition: '#AuditLog'
+    description: 'audit log whose fidelity check cites a validation that is not declared'
+    schema:
+      expect: invalid
+      cue-error: '_validationExists'
+
+
+  - files: [test/test-data/bad-audit-log-validation-other-method.yaml]
+    definition: '#AuditLog'
+    description: 'audit log whose Validation check cites a validation for a different method'
+    schema:
+      expect: invalid
+      cue-error: '_validationMethodMatches'
+
+
+  - files: [test/test-data/bad-audit-log.yaml]
+    definition: '#AuditLog'
+    description: 'audit log missing opinion, summary, policy, objectives and verifications'
+    schema:
+      expect: invalid
+      cue-error: 'opinion: incomplete value'
+
 
   - files: [test/test-data/bad-capability-artifact-type-wrong-artifact.yaml]
     definition: '#CapabilityCatalog'
@@ -217,6 +506,7 @@ fixtures:
       expect: invalid
       cue-error: 'capabilities: incompatible list lengths'
 
+
   - files: [test/test-data/bad-capability-invalid-group.yaml]
     definition: '#CapabilityCatalog'
     description: 'capability with invalid group'
@@ -224,12 +514,14 @@ fixtures:
       expect: invalid
       cue-error: '_groupValidation."0": invalid value ["container-infrastructure"]'
 
+
   - files: [test/test-data/bad-capability-missing-description.yaml]
     definition: '#CapabilityCatalog'
     description: 'capability missing required description'
     schema:
       expect: invalid
       cue-error: 'capabilities.0.description: incomplete value string'
+
 
   - files: [test/test-data/bad-capability-missing-id.yaml]
     definition: '#CapabilityCatalog'
@@ -252,12 +544,38 @@ fixtures:
       expect: invalid
       cue-error: '_uniqueGroupIds."GRP-ACCESS": conflicting values "groups[1]" and "groups[0]"'
 
+
+  - files: [test/test-data/bad-control-catalog-applicability-group-duplicate.yaml]
+    definition: '#ControlCatalog'
+    description: 'control catalog with duplicate top-level applicability group id'
+    schema:
+      expect: invalid
+      cue-error: '_uniqueApplicabilityGroupIds'
+
+
+  - files: [test/test-data/bad-control-catalog-applicability-groups-both.yaml]
+    definition: '#ControlCatalog'
+    description: 'control catalog declaring applicability groups at top level and in metadata'
+    schema:
+      expect: invalid
+      cue-error: '_applicabilityGroupsDeclaredOnce'
+
+
+  - files: [test/test-data/bad-control-catalog-applicability-groups-neither.yaml]
+    definition: '#ControlCatalog'
+    description: 'control catalog with controls but no applicability groups anywhere'
+    schema:
+      expect: invalid
+      cue-error: '_applicabilityGroupsDeclaredOnce'
+
+
   - files: [test/test-data/bad-control-catalog-duplicate-control-id.yaml]
     definition: '#ControlCatalog'
     description: 'control catalog with duplicate control id'
     schema:
       expect: invalid
       cue-error: '_uniqueControlIds."TC-001": conflicting values "controls[1]" and "controls[0]"'
+
 
   - files: [test/test-data/bad-control-invalid-applicability.yaml]
     definition: '#ControlCatalog'
@@ -266,12 +584,14 @@ fixtures:
       expect: invalid
       cue-error: '_applicabilityValidation."0-0-0": invalid value ["production"]'
 
+
   - files: [test/test-data/bad-control-invalid-group.yaml]
     definition: '#ControlCatalog'
     description: 'control with invalid group'
     schema:
       expect: invalid
       cue-error: '_groupValidation."0": invalid value ["access-control"]'
+
 
   - files: [test/test-data/bad-enforcement-clear-failed.yaml]
     definition: '#EnforcementLog'
@@ -294,12 +614,22 @@ fixtures:
       expect: invalid
       cue-error: 'actions.0.disposition: 4 errors in empty disjunction'
 
+
   - files: [test/test-data/bad-enforcement-missing-log.yaml]
     definition: '#EnforcementLog'
     description: 'enforcement action missing log reference'
     schema:
       expect: invalid
       cue-error: 'log."reference-id": incomplete value string'
+
+
+  - files: [test/test-data/bad-evaluation-log-config-selection-with-policy.yaml]
+    definition: '#EvaluationLog'
+    description: 'selection from configuration that names a policy'
+    schema:
+      expect: invalid
+      cue-error: '_configurationHasNoPolicy'
+
 
   - files: [test/test-data/bad-evaluation-log-digest-sha256-length.yaml]
     definition: '#EvaluationLog'
@@ -308,12 +638,14 @@ fixtures:
       expect: invalid
       cue-error: 'source.digest: 2 errors in empty disjunction'
 
+
   - files: [test/test-data/bad-evaluation-log-download-url-no-scheme.yaml]
     definition: '#EvaluationLog'
     description: 'download-url with no URI scheme'
     schema:
       expect: invalid
       cue-error: 'source."download-url": invalid value "api.github.com/orgs/gemaraproj/settings"'
+
 
   - files: [test/test-data/bad-evaluation-log-evidence-entry-id-not-artifact.yaml]
     definition: '#EvaluationLog'
@@ -322,12 +654,14 @@ fixtures:
       expect: invalid
       cue-error: 'entry-id is only for evidence that is a Gemara artifact'
 
+
   - files: [test/test-data/bad-evaluation-log-evidence-id-repeated-in-list.yaml]
     definition: '#EvaluationLog'
     description: 'one evidence item listed twice in one evidence list'
     schema:
       expect: invalid
       cue-error: 'appears more than once in one evidence list'
+
 
   - files: [test/test-data/bad-evaluation-log-evidence-id-reused-incomplete.yaml]
     definition: '#EvaluationLog'
@@ -338,12 +672,14 @@ fixtures:
       # an incomplete reused evaluation evidence item does not hide other errors
       cue-excludes: ['invalid right-hand value']
 
+
   - files: [test/test-data/bad-evaluation-log-evidence-id-reused.yaml]
     definition: '#EvaluationLog'
     description: 'one evidence id naming different items in two assessments'
     schema:
       expect: invalid
       cue-error: 'names two different evidence items in this log: evaluations.0.assessment-logs.1.evidence.0 differs from evaluations.0.assessment-logs.0.evidence.0'
+
 
   - files: [test/test-data/bad-evaluation-log-evidence-missing-id.yaml]
     definition: '#EvaluationLog'
@@ -352,12 +688,14 @@ fixtures:
       expect: invalid
       cue-error: 'evidence.0.id: incomplete value string'
 
+
   - files: [test/test-data/bad-evaluation-log-evidence-payload-with-digest.yaml]
     definition: '#EvaluationLog'
     description: 'inline payload with a source digest'
     schema:
       expect: invalid
       cue-error: 'inline payload cannot also have a source digest'
+
 
   - files: [test/test-data/bad-evaluation-log-evidence-source-undeclared.yaml]
     definition: '#EvaluationLog'
@@ -382,6 +720,7 @@ fixtures:
       # a mapping reference with no id does not make evaluation evidence undeclared
       cue-excludes: ['not declared in metadata.mapping-references']
 
+
   - files: [test/test-data/bad-evaluation-log-mapping-reference-url-no-scheme.yaml]
     definition: '#EvaluationLog'
     description: 'evaluation log mapping reference url with no scheme'
@@ -391,6 +730,7 @@ fixtures:
       # one bad mapping reference does not make evaluation evidence undeclared
       cue-excludes: ['not declared in metadata.mapping-references']
 
+
   - files: [test/test-data/bad-evaluation-log-media-type-malformed.yaml]
     definition: '#EvaluationLog'
     description: 'media-type with no subtype separator'
@@ -398,12 +738,14 @@ fixtures:
       expect: invalid
       cue-error: 'source."media-type": invalid value "applicationjson"'
 
+
   - files: [test/test-data/bad-evaluation-log-mismatched-reference-id.yaml]
     definition: '#EvaluationLog'
     description: 'assessment requirement with mismatched reference-id'
     schema:
       expect: invalid
       cue-error: '"assessment-logs".0.requirement."reference-id": conflicting values "control-catalog-ref" and "other-catalog-ref"'
+
 
   - files: [test/test-data/bad-evaluation-log-missing-start.yaml]
     definition: '#EvaluationLog'
@@ -419,12 +761,67 @@ fixtures:
       expect: invalid
       cue-error: 'out of bound >=0'
 
+  - files: [test/test-data/bad-evaluation-log-policy-selection-without-policy.yaml]
+    definition: '#EvaluationLog'
+    description: 'selection from a Policy that names no policy'
+    schema:
+      expect: invalid
+      cue-error: '_selectionPolicyNamed'
+
+  - files: [test/test-data/bad-evaluation-log-selection-empty-applicability.yaml]
+    definition: '#EvaluationLog'
+    description: 'selection catalog with empty applicability'
+    schema:
+      expect: invalid
+      cue-error: 'incompatible list lengths'
+
+
+  - files: [test/test-data/bad-evaluation-log-selection-reference-undeclared.yaml]
+    definition: '#EvaluationLog'
+    description: 'selection catalog reference not declared in metadata'
+    schema:
+      expect: invalid
+      cue-error: '_selectionReferenceDeclared'
+
+
   - files: [test/test-data/bad-evaluation-log-steps-executed-exceeds-steps.yaml]
     definition: '#EvaluationLog'
     description: 'assessment with steps-executed exceeding listed steps'
     schema:
       expect: invalid
       cue-error: 'steps-executed (2) must not exceed the number of listed steps (1)'
+
+  - files: [test/test-data/bad-evaluation-log-target-asset-class-no-entry-id.yaml]
+    definition: '#EvaluationLog'
+    description: 'target resource asset class entry missing entry-id'
+    schema:
+      expect: invalid
+      cue-error: 'target."asset-classes".0."entry-id": incomplete value string'
+
+
+  - files: [test/test-data/bad-guidance-applicability-group-duplicate.yaml]
+    definition: '#GuidanceCatalog'
+    description: 'guidance catalog with duplicate top-level applicability group id'
+    schema:
+      expect: invalid
+      cue-error: '_uniqueApplicabilityGroupIds'
+
+
+  - files: [test/test-data/bad-guidance-applicability-groups-both-no-guidelines.yaml]
+    definition: '#GuidanceCatalog'
+    description: 'guidance catalog with no guidelines declaring applicability groups at top level and in metadata'
+    schema:
+      expect: invalid
+      cue-error: '_applicabilityGroupsDeclaredOnce'
+
+
+  - files: [test/test-data/bad-guidance-applicability-groups-both.yaml]
+    definition: '#GuidanceCatalog'
+    description: 'guidance catalog declaring applicability groups at top level and in metadata'
+    schema:
+      expect: invalid
+      cue-error: '_applicabilityGroupsDeclaredOnce'
+
 
   - files: [test/test-data/bad-guidance-applicability-without-applicability-groups.yaml]
     definition: '#GuidanceCatalog'
@@ -433,12 +830,14 @@ fixtures:
       expect: invalid
       cue-error: '_applicabilityValidation."0-0": invalid value [] (does not satisfy list.Contains("nonexistent-applicability"))'
 
+
   - files: [test/test-data/bad-guidance-dangling-see-also.yaml]
     definition: '#GuidanceCatalog'
     description: 'guideline with dangling see-also reference'
     schema:
       expect: invalid
       cue-error: '_seeAlsoValidation."0-0": invalid value ["GL-001"]'
+
 
   - files: [test/test-data/bad-guidance-duplicate-id.yaml]
     definition: '#GuidanceCatalog'
@@ -447,12 +846,14 @@ fixtures:
       expect: invalid
       cue-error: '_uniqueGuidelineIds."AIR-PREV-001": conflicting values "guidelines[1]" and "guidelines[0]"'
 
+
   - files: [test/test-data/bad-guidance-empty-list.yaml]
     definition: '#GuidanceCatalog'
     description: 'guidance catalog with empty guidelines list'
     schema:
       expect: invalid
       cue-error: 'guidelines: incompatible list lengths'
+
 
   - files: [test/test-data/bad-guidance-empty-recommendations.yaml]
     definition: '#GuidanceCatalog'
@@ -461,12 +862,14 @@ fixtures:
       expect: invalid
       cue-error: 'guidelines.0.recommendations: incompatible list lengths'
 
+
   - files: [test/test-data/bad-guidance-invalid-applicability.yaml]
     definition: '#GuidanceCatalog'
     description: 'guideline with invalid applicability'
     schema:
       expect: invalid
       cue-error: '_applicabilityValidation."0-0": invalid value ["cloud-native"]'
+
 
   - files: [test/test-data/bad-guidance-invalid-group.yaml]
     definition: '#GuidanceCatalog'
@@ -475,12 +878,14 @@ fixtures:
       expect: invalid
       cue-error: '_groupValidation."0": invalid value ["PREV"]'
 
+
   - files: [test/test-data/bad-guidance-missing-title.yaml]
     definition: '#GuidanceCatalog'
     description: 'guideline missing required title'
     schema:
       expect: invalid
       cue-error: 'guidelines.0.title: incomplete value string'
+
 
   - files: [test/test-data/bad-lexicon-duplicate-term-id.yaml]
     definition: '#Lexicon'
@@ -503,12 +908,14 @@ fixtures:
       expect: invalid
       cue-error: '#GuidanceCatalog: explicit error'
 
+
   - files: [test/test-data/bad-mapping-document.yaml]
     definition: '#MappingDocument'
     description: 'invalid mapping document without mapping-references'
     schema:
       expect: invalid
       cue-error: 'metadata."mapping-references".0.id: incomplete value string'
+
 
   - files: [test/test-data/bad-mapping-duplicate-id.yaml]
     definition: '#MappingDocument'
@@ -517,12 +924,14 @@ fixtures:
       expect: invalid
       cue-error: '_uniqueMappingIds."DUP-01": conflicting values "mappings[1]" and "mappings[0]"'
 
+
   - files: [test/test-data/bad-mapping-no-target.yaml]
     definition: '#MappingDocument'
     description: 'mapping missing targets for non-no-match relationship'
     schema:
       expect: invalid
       cue-error: 'targets.0."entry-id": incomplete value string'
+
 
   - files: [test/test-data/bad-mapping-strength-above-max.yaml]
     definition: '#MappingDocument'
@@ -531,12 +940,14 @@ fixtures:
       expect: invalid
       cue-error: 'mappings.0.targets.0.strength: invalid value 11 (out of bound <=10)'
 
+
   - files: [test/test-data/bad-mapping-strength-below-min.yaml]
     definition: '#MappingDocument'
     description: 'mapping target strength below minimum'
     schema:
       expect: invalid
       cue-error: 'mappings.0.targets.0.strength: invalid value 0 (out of bound >=1)'
+
 
   - files: [test/test-data/bad-mapping-strength-non-integer.yaml]
     definition: '#MappingDocument'
@@ -545,12 +956,22 @@ fixtures:
       expect: invalid
       cue-error: 'mappings.0.targets.0.strength: conflicting values 5.5 and int'
 
+
+  - files: [test/test-data/bad-mapping-target-applicability.yaml]
+    definition: '#MappingDocument'
+    description: 'mapping target with applicability, which a mapping target may not carry'
+    schema:
+      expect: invalid
+      cue-error: 'applicability: field not allowed'
+
+
   - files: [test/test-data/bad-metadata-duplicate-applicability-group.yaml]
     definition: '#ControlCatalog'
     description: 'control catalog with duplicate applicability group id'
     schema:
       expect: invalid
       cue-error: '_uniqueGroupsIds."cloud-production": conflicting values "applicability-groups[1]" and "applicability-groups[0]"'
+
 
   - files: [test/test-data/bad-metadata-duplicate-mapping-reference.yaml]
     definition: '#MappingDocument'
@@ -559,12 +980,14 @@ fixtures:
       expect: invalid
       cue-error: '_uniqueRefIds."NIST-800-53": conflicting values "mapping-references[1]" and "mapping-references[0]"'
 
+
   - files: [test/test-data/bad-metadata-gemara-version-leading-zero.yaml]
     definition: '#Metadata'
     description: 'metadata with a gemara-version that has a leading zero'
     schema:
       expect: invalid
       cue-error: '"gemara-version": invalid value "01.2.3"'
+
 
   - files: [test/test-data/bad-metadata-unknown-artifact-type.yaml]
     definition: '#Metadata'
@@ -573,6 +996,31 @@ fixtures:
       expect: invalid
       cue-error: 'type: 13 errors in empty disjunction'
 
+
+  - files: [test/test-data/bad-multi-entry-mapping-both-ids.yaml]
+    definition: '#ControlCatalog'
+    description: 'imports entry with both entry-id and reference-id'
+    schema:
+      expect: invalid
+      cue-error: '_entryIdentifiedOnce'
+
+
+  - files: [test/test-data/bad-multi-entry-mapping-empty-entry.yaml]
+    definition: '#ControlCatalog'
+    description: 'imports entry with no fields'
+    schema:
+      expect: invalid
+      cue-error: '_entryIdentifiedOnce'
+
+
+  - files: [test/test-data/bad-multi-entry-mapping-no-id.yaml]
+    definition: '#ControlCatalog'
+    description: 'imports entry with remarks only and no id'
+    schema:
+      expect: invalid
+      cue-error: '_entryIdentifiedOnce'
+
+
   - files: [test/test-data/bad-no-groups.yaml]
     definition: '#ControlCatalog'
     description: 'controls without groups'
@@ -580,19 +1028,14 @@ fixtures:
       expect: invalid
       cue-error: '_groupValidation."0": invalid value [string] (does not satisfy list.Contains("missing-group"))'
 
-  - files: [test/test-data/bad-policy-accepted-risk-dangling-target.yaml]
-    definition: '#Policy'
-    description: 'accepted risk whose target-id names no mitigated risk'
-    schema:
-      expect: invalid
-      cue-error: '_targetValidation."1": invalid value ["MIT-ACCESS-01"] (does not satisfy list.Contains("A.9.1.1"))'
 
-  - files: [test/test-data/bad-policy-accepted-risk-target-without-mitigated.yaml]
+  - files: [test/test-data/bad-policy-accepts-reference-undeclared.yaml]
     definition: '#Policy'
-    description: 'accepted risk with a target-id in a policy with no mitigated risks'
+    description: 'control exclusion that accepts a treatment in a register metadata does not declare'
     schema:
       expect: invalid
-      cue-error: '_targetValidation."0": invalid value [] (does not satisfy list.Contains("MIT-ACCESS-01"))'
+      cue-error: '_justificationReferenceDeclared'
+
 
   - files: [test/test-data/bad-policy-accountable-without-assignment.yaml]
     definition: '#Policy'
@@ -601,12 +1044,14 @@ fixtures:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("unassigned-accountable")'
 
+
   - files: [test/test-data/bad-policy-adherence-invalid-enforce-method.yaml]
     definition: '#Policy'
     description: 'enforcement method with an evaluation method type'
     schema:
       expect: invalid
       cue-error: 'adherence."enforcement-methods".0.type: 2 errors in empty disjunction'
+
 
   - files: [test/test-data/bad-policy-adherence-invalid-eval-method.yaml]
     definition: '#Policy'
@@ -615,6 +1060,7 @@ fixtures:
       expect: invalid
       cue-error: 'adherence."evaluation-methods".0.type: 2 errors in empty disjunction'
 
+
   - files: [test/test-data/bad-policy-adherence-invalid-mode.yaml]
     definition: '#Policy'
     description: 'adherence method with an invalid mode'
@@ -622,40 +1068,126 @@ fixtures:
       expect: invalid
       cue-error: 'adherence."evaluation-methods".0.mode: 2 errors in empty disjunction'
 
-  - files: [test/test-data/bad-policy-dimensions-empty.yaml]
-    definition: '#Policy'
-    description: 'policy scope with an empty dimension list'
-    schema:
-      expect: invalid
-      cue-error: 'scope.in.technologies: incompatible list lengths'
 
-  - files: [test/test-data/bad-policy-duplicate-accepted-risk-id.yaml]
+  - files: [test/test-data/bad-policy-binding-source-undeclared.yaml]
     definition: '#Policy'
-    description: 'duplicate accepted risk id'
+    description: 'guidance binding whose source reference-id is not declared in mapping-references'
     schema:
       expect: invalid
-      cue-error: '_uniqueAcceptedRiskIds."ACC-RESIDUAL-01": conflicting values "accepted[1]" and "accepted[0]"'
+      cue-error: '_bindingSourceDeclared'
 
-  - files: [test/test-data/bad-policy-duplicate-mitigated-risk-id.yaml]
+
+  - files: [test/test-data/bad-policy-constraint-target-id.yaml]
     definition: '#Policy'
-    description: 'duplicate mitigated risk id'
+    description: 'control selection constraint that still names its entry with target-id'
     schema:
       expect: invalid
-      cue-error: '_uniqueMitigatedRiskIds."MIT-ACCESS-01": conflicting values "mitigated[1]" and "mitigated[0]"'
+      cue-error: 'field not allowed'
+
+
+  - files: [test/test-data/bad-policy-control-exclusion-without-justification.yaml]
+    definition: '#Policy'
+    description: 'control exclusion with no justification'
+    schema:
+      expect: invalid
+      cue-error: 'justification'
+
 
   - files: [test/test-data/bad-policy-empty-catalog-applicability.yaml]
     definition: '#Policy'
-    description: 'catalog import with an empty applicability list'
+    description: 'control selection with an empty applicability list'
     schema:
       expect: invalid
-      cue-error: 'imports.catalogs.0.applicability: incompatible list lengths'
+      cue-error: 'requirements.controls.0.applicability: incompatible list lengths'
 
-  - files: [test/test-data/bad-policy-invalid-scope.yaml]
+
+  - files: [test/test-data/bad-policy-exclusion-mitigates.yaml]
     definition: '#Policy'
-    description: 'policy with a dimension directly under scope instead of in or out'
+    description: 'control exclusion that names a register treatment in mitigates; mitigates names mitigations only, and an exclusion names an acceptance in accepts'
     schema:
       expect: invalid
-      cue-error: 'scope.technologies: field not allowed'
+      cue-error: '_exclusionNamesNoMitigation'
+
+
+  - files: [test/test-data/bad-policy-extends-list.yaml]
+    definition: '#Policy'
+    description: 'extends holds a list of Policies; a Policy extends at most one'
+    schema:
+      expect: invalid
+      cue-error: 'extends'
+
+
+  - files: [test/test-data/bad-policy-extends-undeclared.yaml]
+    definition: '#Policy'
+    description: 'extends names a Policy that metadata.mapping-references does not declare'
+    schema:
+      expect: invalid
+      cue-error: '_extendsReferenceDeclared'
+
+
+  - files: [test/test-data/bad-policy-guidance-exclusion-implements.yaml]
+    definition: '#Policy'
+    description: 'guidance exclusion naming a guideline it implements'
+    schema:
+      expect: invalid
+      cue-error: 'implements: field not allowed'
+
+
+  - files: [test/test-data/bad-policy-guidance-no-binding.yaml]
+    definition: '#Policy'
+    description: 'guidance selection with no binding, so it does not say why the obligation applies'
+    schema:
+      expect: invalid
+      cue-error: 'binding: field is required but not present'
+
+
+  - files: [test/test-data/bad-policy-guidance-weight.yaml]
+    definition: '#Policy'
+    description: 'guidance selection carrying a weight, which only control selections have'
+    schema:
+      expect: invalid
+      cue-error: 'weight: field not allowed'
+
+
+  - files: [test/test-data/bad-policy-implements-guidance-not-selected.yaml]
+    definition: '#Policy'
+    description: 'control selection whose implements names a declared reference that requirements.guidance does not select'
+    schema:
+      expect: invalid
+      cue-error: '_implementsGuidanceSelected'
+
+
+  - files: [test/test-data/bad-policy-imports-removed.yaml]
+    definition: '#Policy'
+    description: 'policy that still uses the removed imports field instead of extends'
+    schema:
+      expect: invalid
+      cue-error: 'imports: field not allowed'
+
+
+  - files: [test/test-data/bad-policy-justification-empty.yaml]
+    definition: '#Policy'
+    description: 'selection justification with text that names nothing it implements or mitigates'
+    schema:
+      expect: invalid
+      cue-error: '_justificationNamesSomething'
+
+
+  - files: [test/test-data/bad-policy-justification-reference-undeclared.yaml]
+    definition: '#Policy'
+    description: 'control justification that mitigates a treatment in a register metadata does not declare'
+    schema:
+      expect: invalid
+      cue-error: '_justificationReferenceDeclared'
+
+
+  - files: [test/test-data/bad-policy-level-not-carried.yaml]
+    definition: '#Policy'
+    description: 'requirements selecting an applicability level that no in-scope asset carries'
+    schema:
+      expect: invalid
+      cue-error: '_levelCarriedByAsset'
+
 
   - files: [test/test-data/bad-policy-owner-without-stakeholders.yaml]
     definition: '#Policy'
@@ -664,12 +1196,102 @@ fixtures:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("accountable")'
 
+
+  - files: [test/test-data/bad-policy-plan-criteria-undeclared.yaml]
+    definition: '#Policy'
+    description: 'assessment plan measuring a criterion in an undeclared register'
+    schema:
+      expect: invalid
+      cue-error: '_planCriteriaReferenceDeclared'
+
+
   - files: [test/test-data/bad-policy-plan-missing-timeline.yaml]
     definition: '#Policy'
     description: 'implementation plan missing the required enforcement timeline'
     schema:
       expect: invalid
       cue-error: '"implementation-plan"."enforcement-timeline".start: incomplete value'
+
+
+  - files: [test/test-data/bad-policy-plan-reference-undeclared.yaml]
+    definition: '#Policy'
+    description: 'assessment plan whose reference-id is not a declared mapping reference'
+    schema:
+      expect: invalid
+      cue-error: '_planReferenceDeclared'
+
+
+  - files: [test/test-data/bad-policy-plan-requirement-id.yaml]
+    definition: '#Policy'
+    description: 'assessment plan that still names its requirement with requirement-id'
+    schema:
+      expect: invalid
+      cue-error: 'field not allowed'
+
+
+  - files: [test/test-data/bad-policy-requirements-empty.yaml]
+    definition: '#Policy'
+    description: 'requirements that select from no catalog'
+    schema:
+      expect: invalid
+      cue-error: '_requirementsSelectSomething'
+
+
+  - files: [test/test-data/bad-policy-residual-acceptor-undeclared.yaml]
+    definition: '#Policy'
+    description: 'residual accepted by a role the Policy does not declare'
+    schema:
+      expect: invalid
+      cue-error: '_residualAcceptorDeclared'
+
+
+  - files: [test/test-data/bad-policy-residual-duplicate.yaml]
+    definition: '#Policy'
+    description: 'Policy stating two residuals for one treatment'
+    schema:
+      expect: invalid
+      cue-error: '_uniqueResidualTreatment'
+
+
+  - files: [test/test-data/bad-policy-residual-missing-rationale.yaml]
+    definition: '#Policy'
+    description: 'Policy whose residual for a mitigation states no rationale'
+    schema:
+      expect: invalid
+      cue-error: 'residuals.0.rationale: incomplete'
+
+
+  - files: [test/test-data/bad-policy-residual-no-accepted-by.yaml]
+    definition: '#Policy'
+    description: 'residual with no accepted-by'
+    schema:
+      expect: invalid
+      cue-error: 'residuals.0."accepted-by": incomplete value'
+
+
+  - files: [test/test-data/bad-policy-residual-no-accepted.yaml]
+    definition: '#Policy'
+    description: 'residual with no accepted date'
+    schema:
+      expect: invalid
+      cue-error: 'residuals.0.accepted: incomplete value'
+
+
+  - files: [test/test-data/bad-policy-residual-reference-undeclared.yaml]
+    definition: '#Policy'
+    description: 'Policy residual naming a treatment in an undeclared register'
+    schema:
+      expect: invalid
+      cue-error: '_residualReferenceDeclared'
+
+
+  - files: [test/test-data/bad-policy-residual-within-tolerance.yaml]
+    definition: '#Policy'
+    description: 'Policy residual that still sets the removed within-tolerance field'
+    schema:
+      expect: invalid
+      cue-error: '"within-tolerance": field not allowed'
+
 
   - files: [test/test-data/bad-policy-retention-collected-at-without-duration.yaml]
     definition: '#Policy'
@@ -678,12 +1300,14 @@ fixtures:
       expect: invalid
       cue-error: 'retention obligation RET-PII-MAX is measured from collected-at and must state a duration'
 
+
   - files: [test/test-data/bad-policy-retention-duplicate-anchor-id.yaml]
     definition: '#Policy'
     description: 'duplicate retention anchor id'
     schema:
       expect: invalid
       cue-error: '_uniqueRetentionAnchorIds."matter-closed": conflicting values "retention-anchors[1]" and "retention-anchors[0]"'
+
 
   - files: [test/test-data/bad-policy-retention-duplicate-obligation-id.yaml]
     definition: '#Policy'
@@ -692,12 +1316,14 @@ fixtures:
       expect: invalid
       cue-error: '_uniqueRetentionObligationIds."RET-AUDIT-7Y": conflicting values "retention-obligations[2]" and "retention-obligations[0]"'
 
+
   - files: [test/test-data/bad-policy-retention-empty-duration.yaml]
     definition: '#Policy'
     description: 'retention duration with no components'
     schema:
       expect: invalid
       cue-error: 'invalid value "P"'
+
 
   - files: [test/test-data/bad-policy-retention-redeclared-collected-at.yaml]
     definition: '#Policy'
@@ -706,12 +1332,14 @@ fixtures:
       expect: invalid
       cue-error: '_uniqueRetentionAnchorIds."collected-at": conflicting values "retention-anchors[1]" and "collected-at"'
 
+
   - files: [test/test-data/bad-policy-retention-subday-duration.yaml]
     definition: '#Policy'
     description: 'retention duration below day precision'
     schema:
       expect: invalid
       cue-error: 'invalid value "PT1H"'
+
 
   - files: [test/test-data/bad-policy-retention-undeclared-anchor.yaml]
     definition: '#Policy'
@@ -720,12 +1348,118 @@ fixtures:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("employee-separation")'
 
+
+  - files: [test/test-data/bad-policy-risks-removed.yaml]
+    definition: '#Policy'
+    description: 'Policy that still records treatments in the removed risks field'
+    schema:
+      expect: invalid
+      cue-error: 'risks: field not allowed'
+
+
+  - files: [test/test-data/bad-policy-scope-applicability-empty.yaml]
+    definition: '#Policy'
+    description: 'policy scope asset with an empty applicability list'
+    schema:
+      expect: invalid
+      cue-error: 'applicability: incompatible list lengths'
+
+
+  - files: [test/test-data/bad-policy-scope-asset-dimensions.yaml]
+    definition: '#Policy'
+    description: 'policy scope asset stating dimensions, which belong to its asset class in the register'
+    schema:
+      expect: invalid
+      cue-error: 'dimensions: field not allowed'
+
+
+  - files: [test/test-data/bad-policy-scope-asset-id-duplicate.yaml]
+    definition: '#Policy'
+    description: 'policy scope declaring two assets with one id'
+    schema:
+      expect: invalid
+      cue-error: '_scopeAssetIdsUnique'
+
+
+  - files: [test/test-data/bad-policy-scope-asset-reference-undeclared.yaml]
+    definition: '#Policy'
+    description: 'policy scope asset naming an asset class in a register metadata does not declare'
+    schema:
+      expect: invalid
+      cue-error: '_scopeAssetReferenceDeclared'
+
+
+  - files: [test/test-data/bad-policy-scope-exclusion-no-reason.yaml]
+    definition: '#Policy'
+    description: 'policy scope exclusion with no reason'
+    schema:
+      expect: invalid
+      cue-error: 'scope.out.0.reason: incomplete value string'
+
+
+  - files: [test/test-data/bad-policy-scope-exclusion-selector-empty.yaml]
+    definition: '#Policy'
+    description: 'policy scope exclusion whose selector sets no field'
+    schema:
+      expect: invalid
+      cue-error: '_resourceSelectorValidation."out[0]"'
+
+
+  - files: [test/test-data/bad-policy-scope-in-removed.yaml]
+    definition: '#Policy'
+    description: 'policy scope that still uses the removed in dimensions'
+    schema:
+      expect: invalid
+      cue-error: 'scope.in: field not allowed'
+
+
+  - files: [test/test-data/bad-policy-scope-selector-empty.yaml]
+    definition: '#Policy'
+    description: 'policy scope asset whose selector sets no field'
+    schema:
+      expect: invalid
+      cue-error: '_resourceSelectorValidation'
+
+
+  - files: [test/test-data/bad-policy-scoring-removed.yaml]
+    definition: '#Policy'
+    description: 'Policy that still declares the removed adherence scoring'
+    schema:
+      expect: invalid
+      cue-error: 'scoring: field not allowed'
+
+
+  - files: [test/test-data/bad-policy-selection-accepts.yaml]
+    definition: '#Policy'
+    description: 'control selection whose justification sets accepts, which only an exclusion sets'
+    schema:
+      expect: invalid
+      cue-error: '_acceptsOnExclusionOnly'
+
+
+  - files: [test/test-data/bad-policy-selection-reference-undeclared.yaml]
+    definition: '#Policy'
+    description: 'requirements item naming a catalog that metadata does not declare'
+    schema:
+      expect: invalid
+      cue-error: '_selectionReferenceDeclared."controls[1]"'
+
+
+  - files: [test/test-data/bad-policy-selection-selects-nothing.yaml]
+    definition: '#Policy'
+    description: 'requirements item that sets neither applicability nor entries'
+    schema:
+      expect: invalid
+      cue-error: '_selectsSomething'
+
+
   - files: [test/test-data/bad-policy-unknown-consulted-role.yaml]
     definition: '#Policy'
     description: 'policy with unknown role id in contacts.consulted'
     schema:
       expect: invalid
       cue-error: '_policyRoleValidationCons."0": invalid value ["accountable"] (does not satisfy list.Contains("unknown-role"))'
+
 
   - files: [test/test-data/bad-policy-unknown-informed-role.yaml]
     definition: '#Policy'
@@ -734,12 +1468,14 @@ fixtures:
       expect: invalid
       cue-error: '_policyRoleValidationInfo."0": invalid value ["accountable"] (does not satisfy list.Contains("unknown-role"))'
 
+
   - files: [test/test-data/bad-policy-unknown-responsible-role.yaml]
     definition: '#Policy'
     description: 'policy with unknown role id in contacts.responsible'
     schema:
       expect: invalid
       cue-error: '_policyRoleValidationResp."0": invalid value ["accountable"] (does not satisfy list.Contains("unknown-role"))'
+
 
   - files: [test/test-data/bad-policy-unknown-role.yaml]
     definition: '#Policy'
@@ -748,12 +1484,14 @@ fixtures:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("unknown-role")'
 
+
   - files: [test/test-data/bad-principle-duplicate-id.yaml]
     definition: '#PrincipleCatalog'
     description: 'principle catalog with duplicate principle id'
     schema:
       expect: invalid
       cue-error: '_uniquePrinciplesIds."PRIN-001": conflicting values "principles[1]" and "principles[0]"'
+
 
   - files: [test/test-data/bad-principle-empty-list.yaml]
     definition: '#PrincipleCatalog'
@@ -762,12 +1500,14 @@ fixtures:
       expect: invalid
       cue-error: 'principles: incompatible list lengths'
 
+
   - files: [test/test-data/bad-principle-invalid-group.yaml]
     definition: '#PrincipleCatalog'
     description: 'principle with invalid group'
     schema:
       expect: invalid
       cue-error: '_groupValidation."0": invalid value ["data-protection"]'
+
 
   - files: [test/test-data/bad-principle-missing-description.yaml]
     definition: '#PrincipleCatalog'
@@ -776,6 +1516,143 @@ fixtures:
       expect: invalid
       cue-error: 'principles.0.description: incomplete value string'
 
+
+  - files: [test/test-data/bad-risk-catalog-accepted-authority-unknown-role.yaml]
+    definition: '#RiskCatalog'
+    description: 'register whose acceptance authority names an undeclared role'
+    schema:
+      expect: invalid
+      cue-error: '_acceptedAuthorityDeclared'
+
+
+  - files: [test/test-data/bad-risk-catalog-accepted-no-authority.yaml]
+    definition: '#RiskCatalog'
+    description: 'register whose acceptance names no authority'
+    schema:
+      expect: invalid
+      cue-error: 'treatments.accepted.0.authority.0: incomplete value'
+
+
+  - files: [test/test-data/bad-risk-catalog-accepted-no-justification.yaml]
+    definition: '#RiskCatalog'
+    description: 'accepted risk with no justification'
+    schema:
+      expect: invalid
+      cue-error: 'treatments.accepted.0.justification: incomplete value string'
+
+
+  - files: [test/test-data/bad-risk-catalog-accepted-target-unknown.yaml]
+    definition: '#RiskCatalog'
+    description: 'register whose acceptance target-id names no mitigation'
+    schema:
+      expect: invalid
+      cue-error: '_acceptedTargetDeclared'
+
+
+  - files: [test/test-data/bad-risk-catalog-accepted-without-stakeholders.yaml]
+    definition: '#RiskCatalog'
+    description: 'register with an acceptance and no stakeholders to declare its authority role'
+    schema:
+      expect: invalid
+      cue-error: '_acceptedAuthorityDeclared'
+
+
+  - files: [test/test-data/bad-risk-catalog-appetite-prose.yaml]
+    definition: '#RiskCatalog'
+    description: 'risk category stating its appetite in prose instead of a RiskAppetite level'
+    schema:
+      expect: invalid
+      cue-error: 'groups.0.appetite'
+
+
+  - files: [test/test-data/bad-risk-catalog-asset-class-baseline-lowered.yaml]
+    definition: '#RiskCatalog'
+    description: 'asset class whose baseline impact is below its own classification''s'
+    schema:
+      expect: invalid
+      cue-error: '_baselineNotLowered'
+
+
+  - files: [test/test-data/bad-risk-catalog-asset-owner-unknown-role.yaml]
+    definition: '#RiskCatalog'
+    description: 'an asset class owner naming an undeclared role'
+    schema:
+      expect: invalid
+      cue-error: '_assetOwnerValidationAcct'
+
+
+  - files: [test/test-data/bad-risk-catalog-asset-sensitivity-undeclared.yaml]
+    definition: '#RiskCatalog'
+    description: 'asset class sensitivity naming a classification the catalog does not declare'
+    schema:
+      expect: invalid
+      cue-error: '_assetSensitivityValidation'
+
+
+  - files: [test/test-data/bad-risk-catalog-avoided-id-duplicate.yaml]
+    definition: '#RiskCatalog'
+    description: 'avoided treatment reusing the id of a mitigation'
+    schema:
+      expect: invalid
+      cue-error: '_uniqueTreatmentIds."MIT-KEY-EXPOSURE"'
+
+
+  - files: [test/test-data/bad-risk-catalog-avoided-risk-undeclared.yaml]
+    definition: '#RiskCatalog'
+    description: 'avoided treatment naming a risk the register does not declare'
+    schema:
+      expect: invalid
+      cue-error: '_treatmentRiskDeclared."avoided[0]"'
+
+
+  - files: [test/test-data/bad-risk-catalog-classification-register-undeclared.yaml]
+    definition: '#RiskCatalog'
+    description: 'register that extends nothing, whose asset class names its classification in another register'
+    schema:
+      expect: invalid
+      cue-error: '_assetClassificationParent'
+
+
+  - files: [test/test-data/bad-risk-catalog-criterion-id-duplicate.yaml]
+    definition: '#RiskCatalog'
+    description: 'register whose two acceptances use the same criterion id'
+    schema:
+      expect: invalid
+      cue-error: '_uniqueCriterionIds'
+
+
+  - files: [test/test-data/bad-risk-catalog-criterion-no-bound.yaml]
+    definition: '#RiskCatalog'
+    description: 'acceptance criterion with no min, max or values'
+    schema:
+      expect: invalid
+      cue-error: '_criterionHasBound'
+
+
+  - files: [test/test-data/bad-risk-catalog-criterion-operator.yaml]
+    definition: '#RiskCatalog'
+    description: 'acceptance criterion using the removed operator field'
+    schema:
+      expect: invalid
+      cue-error: 'operator: field not allowed'
+
+
+  - files: [test/test-data/bad-risk-catalog-duplicate-asset-class-id.yaml]
+    definition: '#RiskCatalog'
+    description: 'two asset classes with the same id'
+    schema:
+      expect: invalid
+      cue-error: '_uniqueAssetClassIds'
+
+
+  - files: [test/test-data/bad-risk-catalog-duplicate-classification-id.yaml]
+    definition: '#RiskCatalog'
+    description: 'two classifications with the same id'
+    schema:
+      expect: invalid
+      cue-error: '_uniqueClassificationIds'
+
+
   - files: [test/test-data/bad-risk-catalog-duplicate-rank.yaml]
     definition: '#RiskCatalog'
     description: 'risk catalog with duplicate rank'
@@ -783,12 +1660,115 @@ fixtures:
       expect: invalid
       cue-error: '_uniqueRiskRanks."1": conflicting values "risks[1]" and "risks[0]"'
 
+
+  - files: [test/test-data/bad-risk-catalog-extends-accepted-target-parent.yaml]
+    definition: '#RiskCatalog'
+    description: 'register that extends another and whose acceptance targets a mitigation only the parent records; a child inherits no treatments'
+    schema:
+      expect: invalid
+      cue-error: '_acceptedTargetDeclared'
+
+
+  - files: [test/test-data/bad-risk-catalog-extends-asset-class-register-undeclared.yaml]
+    definition: '#RiskCatalog'
+    description: 'register that extends another and names an asset class in a register that is neither itself nor its parent'
+    schema:
+      expect: invalid
+      cue-error: '_riskAssetClassParent'
+
+
+  - files: [test/test-data/bad-risk-catalog-extends-list.yaml]
+    definition: '#RiskCatalog'
+    description: 'risk register extending two parents, where a RiskCatalog extends one parent'
+    schema:
+      expect: invalid
+      cue-error: '_singleParent'
+
+
+  - files: [test/test-data/bad-risk-catalog-extends-own-asset-class-undeclared.yaml]
+    definition: '#RiskCatalog'
+    description: 'register that extends another and names, with its own id, an asset class it does not declare; the own-id check runs in a child too'
+    schema:
+      expect: invalid
+      cue-error: '_riskAssetClassDeclared'
+
+  - files: [test/test-data/bad-risk-catalog-extends-own-classification-undeclared.yaml]
+    definition: '#RiskCatalog'
+    description: 'register that extends another and declares an asset class whose classification it names with its own id but does not declare; the own-id check runs in a child too'
+    schema:
+      expect: invalid
+      cue-error: '_assetClassificationDeclared'
+
+  - files: [test/test-data/bad-risk-catalog-extends-own-group-undeclared.yaml]
+    definition: '#RiskCatalog'
+    description: 'register that extends another and names, with its own id, a risk category it does not declare; the own-id check runs in a child too'
+    schema:
+      expect: invalid
+      cue-error: '_riskGroupDeclared'
+
+  - files: [test/test-data/bad-risk-catalog-extends-own-scope-asset-class-undeclared.yaml]
+    definition: '#RiskCatalog'
+    description: 'register that extends another and scopes an asset whose class it names with its own id but does not declare; the own-id check runs in a child too'
+    schema:
+      expect: invalid
+      cue-error: '_scopeAssetClassDeclared'
+
+
+  - files: [test/test-data/bad-risk-catalog-extends-rating-partial.yaml]
+    definition: '#RiskCatalog'
+    description: 'a risk in an extending catalog rated without a rationale'
+    schema:
+      expect: invalid
+      cue-error: 'risks.1.rationale: field is required but not present'
+
+
+  - files: [test/test-data/bad-risk-catalog-extends-scope-asset-class-undeclared.yaml]
+    definition: '#RiskCatalog'
+    description: 'extending register whose scope asset names an asset class in a catalog it neither is nor declares'
+    schema:
+      expect: invalid
+      cue-error: '_scopeAssetClassParent'
+
+
+  - files: [test/test-data/bad-risk-catalog-extends-treatment-parent-risk.yaml]
+    definition: '#RiskCatalog'
+    description: 'register that extends another and accepts a risk only the parent lists; a child inherits no risks'
+    schema:
+      expect: invalid
+      cue-error: '_treatmentRiskDeclared'
+
+
+  - files: [test/test-data/bad-risk-catalog-group-register-undeclared.yaml]
+    definition: '#RiskCatalog'
+    description: 'register that extends nothing, whose risk names its category in another register'
+    schema:
+      expect: invalid
+      cue-error: '_riskGroupParent'
+
+
+  - files: [test/test-data/bad-risk-catalog-impact-narrative.yaml]
+    definition: '#RiskCatalog'
+    description: 'impact holding free text, the narrative renamed to consequence'
+    schema:
+      expect: invalid
+      cue-error: 'conflicting values'
+
+
   - files: [test/test-data/bad-risk-catalog-invalid-group.yaml]
     definition: '#RiskCatalog'
     description: 'risk with invalid group'
     schema:
       expect: invalid
-      cue-error: '_groupValidation."0": invalid value ["CAT-SECURITY"]'
+      cue-error: '_riskGroupDeclared'
+
+
+  - files: [test/test-data/bad-risk-catalog-likelihood-off-scale.yaml]
+    definition: '#RiskCatalog'
+    description: 'likelihood outside the four-level scale'
+    schema:
+      expect: invalid
+      cue-error: 'conflicting values'
+
 
   - files: [test/test-data/bad-risk-catalog-owner-without-stakeholders.yaml]
     definition: '#RiskCatalog'
@@ -797,12 +1777,46 @@ fixtures:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("accountable")'
 
+
+  - files: [test/test-data/bad-risk-catalog-rating-impact-only.yaml]
+    definition: '#RiskCatalog'
+    description: 'a risk sets only impact, leaving the rest of the rating out'
+    schema:
+      expect: invalid
+      cue-error: 'risks.2.rationale: field is required but not present'
+
+
+  - files: [test/test-data/bad-risk-catalog-rating-likelihood-only.yaml]
+    definition: '#RiskCatalog'
+    description: 'a risk sets only likelihood, leaving the rest of the rating out'
+    schema:
+      expect: invalid
+      cue-error: 'risks.2.rationale: field is required but not present'
+
+
+  - files: [test/test-data/bad-risk-catalog-rating-partial.yaml]
+    definition: '#RiskCatalog'
+    description: 'a risk sets impact and severity without likelihood and rationale'
+    schema:
+      expect: invalid
+      cue-error: 'risks.2.rationale: field is required but not present'
+
+
+  - files: [test/test-data/bad-risk-catalog-rating-severity-only.yaml]
+    definition: '#RiskCatalog'
+    description: 'a risk sets only severity, leaving the rest of the rating out'
+    schema:
+      expect: invalid
+      cue-error: 'risks.2.rationale: field is required but not present'
+
+
   - files: [test/test-data/bad-risk-catalog-risk-unknown-consulted-role.yaml]
     definition: '#RiskCatalog'
     description: 'risk catalog with unknown role id in a risk owner.consulted'
     schema:
       expect: invalid
       cue-error: '_riskOwnerValidationCons."0_0": invalid value ["accountable"] (does not satisfy list.Contains("unknown-role"))'
+
 
   - files: [test/test-data/bad-risk-catalog-risk-unknown-informed-role.yaml]
     definition: '#RiskCatalog'
@@ -811,12 +1825,14 @@ fixtures:
       expect: invalid
       cue-error: '_riskOwnerValidationInfo."0_0": invalid value ["accountable"] (does not satisfy list.Contains("unknown-role"))'
 
+
   - files: [test/test-data/bad-risk-catalog-risk-unknown-responsible-role.yaml]
     definition: '#RiskCatalog'
     description: 'risk catalog with unknown role id in a risk owner.responsible'
     schema:
       expect: invalid
       cue-error: '_riskOwnerValidationResp."0_0": invalid value ["accountable"] (does not satisfy list.Contains("unknown-role"))'
+
 
   - files: [test/test-data/bad-risk-catalog-risk-unknown-role.yaml]
     definition: '#RiskCatalog'
@@ -825,12 +1841,38 @@ fixtures:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("unknown-role")'
 
+
+  - files: [test/test-data/bad-risk-catalog-risks-without-scope.yaml]
+    definition: '#RiskCatalog'
+    description: 'risks listed with no scope'
+    schema:
+      expect: invalid
+      cue-error: 'scope: field is required'
+
+
+  - files: [test/test-data/bad-risk-catalog-scope-asset-class-undeclared.yaml]
+    definition: '#RiskCatalog'
+    description: 'scope asset naming an asset class the catalog does not declare'
+    schema:
+      expect: invalid
+      cue-error: '_scopeAssetClassDeclared'
+
+
+  - files: [test/test-data/bad-risk-catalog-shared-unknown-party.yaml]
+    definition: '#RiskCatalog'
+    description: 'register whose share names an undeclared party'
+    schema:
+      expect: invalid
+      cue-error: '_sharedPartyDeclared'
+
+
   - files: [test/test-data/bad-risk-catalog-stakeholders-duplicate-party.yaml]
     definition: '#RiskCatalog'
     description: 'risk catalog with duplicate party id'
     schema:
       expect: invalid
       cue-error: '_uniquePartyIds."party-1": conflicting values "parties[1]" and "parties[0]"'
+
 
   - files: [test/test-data/bad-risk-catalog-stakeholders-duplicate-role.yaml]
     definition: '#RiskCatalog'
@@ -839,12 +1881,14 @@ fixtures:
       expect: invalid
       cue-error: '_uniqueRoleIds.accountable: conflicting values "roles[1]" and "roles[0]"'
 
+
   - files: [test/test-data/bad-risk-catalog-stakeholders-unknown-party.yaml]
     definition: '#RiskCatalog'
     description: 'risk catalog with unknown party id in assignments'
     schema:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("unknown-party")'
+
 
   - files: [test/test-data/bad-risk-catalog-stakeholders-unknown-role.yaml]
     definition: '#RiskCatalog'
@@ -853,12 +1897,46 @@ fixtures:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("non-existent-role")'
 
-  - files: [test/test-data/bad-risk-category-invalid-appetite.yaml]
+
+  - files: [test/test-data/bad-risk-catalog-treatment-id-duplicate.yaml]
     definition: '#RiskCatalog'
-    description: 'risk category with invalid appetite'
+    description: 'register whose share reuses its mitigation id'
     schema:
       expect: invalid
-      cue-error: 'groups.0.appetite: 4 errors in empty disjunction'
+      cue-error: '_uniqueTreatmentIds'
+
+
+  - files: [test/test-data/bad-risk-catalog-treatment-residual.yaml]
+    definition: '#RiskCatalog'
+    description: 'register whose mitigation states a residual'
+    schema:
+      expect: invalid
+      cue-error: 'residual: field not allowed'
+
+
+  - files: [test/test-data/bad-risk-catalog-treatment-risk-undeclared.yaml]
+    definition: '#RiskCatalog'
+    description: 'register whose mitigation names a risk it does not list'
+    schema:
+      expect: invalid
+      cue-error: '_treatmentRiskDeclared'
+
+
+  - files: [test/test-data/bad-risk-catalog-undeclared-asset-class.yaml]
+    definition: '#RiskCatalog'
+    description: 'a risk naming an undeclared asset class'
+    schema:
+      expect: invalid
+      cue-error: '_riskAssetClassDeclared'
+
+
+  - files: [test/test-data/bad-risk-catalog-undeclared-classification.yaml]
+    definition: '#RiskCatalog'
+    description: 'an asset class naming an undeclared classification'
+    schema:
+      expect: invalid
+      cue-error: '_assetClassificationDeclared'
+
 
   - files: [test/test-data/bad-risk-duplicate-id.yaml]
     definition: '#RiskCatalog'
@@ -867,12 +1945,14 @@ fixtures:
       expect: invalid
       cue-error: '_uniqueRiskIds."RISK-001": conflicting values "risks[1]" and "risks[0]"'
 
+
   - files: [test/test-data/bad-risk-empty-risks.yaml]
     definition: '#RiskCatalog'
     description: 'risk catalog with empty risks list'
     schema:
       expect: invalid
       cue-error: 'risks: incompatible list lengths'
+
 
   - files: [test/test-data/bad-risk-invalid-severity.yaml]
     definition: '#RiskCatalog'
@@ -881,12 +1961,14 @@ fixtures:
       expect: invalid
       cue-error: 'risks.0.severity: 4 errors in empty disjunction'
 
+
   - files: [test/test-data/bad-risk-missing-description.yaml]
     definition: '#RiskCatalog'
     description: 'risk missing required description'
     schema:
       expect: invalid
       cue-error: 'risks.0.description: incomplete value string'
+
 
   - files: [test/test-data/bad-risk-missing-title.yaml]
     definition: '#RiskCatalog'
@@ -895,12 +1977,14 @@ fixtures:
       expect: invalid
       cue-error: 'risks.0.title: incomplete value string'
 
+
   - files: [test/test-data/bad-threat-duplicate-id.yaml]
     definition: '#ThreatCatalog'
     description: 'threat catalog with duplicate threat id'
     schema:
       expect: invalid
       cue-error: '_uniqueThreatIds."THR-001": conflicting values "threats[1]" and "threats[0]"'
+
 
   - files: [test/test-data/bad-threat-empty-capabilities.yaml]
     definition: '#ThreatCatalog'
@@ -909,12 +1993,14 @@ fixtures:
       expect: invalid
       cue-error: 'threats.0.capabilities: incompatible list lengths'
 
+
   - files: [test/test-data/bad-threat-invalid-group.yaml]
     definition: '#ThreatCatalog'
     description: 'threat with invalid group'
     schema:
       expect: invalid
       cue-error: '_groupValidation."0": invalid value ["stride-s"]'
+
 
   - files: [test/test-data/bad-threat-missing-description.yaml]
     definition: '#ThreatCatalog'
@@ -923,12 +2009,14 @@ fixtures:
       expect: invalid
       cue-error: 'threats.0.description: incomplete value string'
 
-  - files: [test/test-data/bad-vector-applicability-without-applicability-groups.yaml]
+
+  - files: [test/test-data/bad-vector-applicability.yaml]
     definition: '#VectorCatalog'
-    description: 'vector with applicability when metadata.applicability-groups is omitted'
+    description: 'vector with applicability, which a vector may not carry'
     schema:
       expect: invalid
-      cue-error: '_applicabilityValidation."0-0": invalid value [] (does not satisfy list.Contains("nonexistent-applicability"))'
+      cue-error: 'applicability: field not allowed'
+
 
   - files: [test/test-data/bad-vector-duplicate-id.yaml]
     definition: '#VectorCatalog'
@@ -937,6 +2025,7 @@ fixtures:
       expect: invalid
       cue-error: '_uniqueVectorIds."VEC-001": conflicting values "vectors[1]" and "vectors[0]"'
 
+
   - files: [test/test-data/bad-vector-empty-list.yaml]
     definition: '#VectorCatalog'
     description: 'vector catalog with empty vectors list'
@@ -944,12 +2033,6 @@ fixtures:
       expect: invalid
       cue-error: 'vectors: incompatible list lengths'
 
-  - files: [test/test-data/bad-vector-invalid-applicability.yaml]
-    definition: '#VectorCatalog'
-    description: 'vector with invalid applicability'
-    schema:
-      expect: invalid
-      cue-error: '_applicabilityValidation."0-0": invalid value ["cloud-infrastructure"]'
 
   - files: [test/test-data/bad-vector-invalid-group.yaml]
     definition: '#VectorCatalog'
@@ -958,12 +2041,14 @@ fixtures:
       expect: invalid
       cue-error: '_groupValidation."0": invalid value ["prompt-injection"]'
 
+
   - files: [test/test-data/bad-vector-missing-id.yaml]
     definition: '#VectorCatalog'
     description: 'vector missing id'
     schema:
       expect: invalid
       cue-error: 'vectors.0.id: incomplete value string'
+
 
   - files: [test/test-data/bad.json]
     definition: '#ControlCatalog'
@@ -972,12 +2057,14 @@ fixtures:
       expect: invalid
       cue-error: '#ControlCatalog.this: field not allowed'
 
+
   - files: [test/test-data/bad.yaml]
     definition: '#ControlCatalog'
     description: 'YAML document whose metadata is a string'
     schema:
       expect: invalid
       cue-error: 'conflicting values "shouldn''t be a string"'
+
 
   - files: [test/test-data/fragments/bad-contact-invalid-email.yaml]
     definition: '#Contact'
@@ -986,12 +2073,14 @@ fixtures:
       expect: invalid
       cue-error: 'email: invalid value "not-an-email" (out of bound =~'
 
+
   - files: [test/test-data/fragments/bad-digest-blake3-length.yaml]
     definition: '#Digest'
     description: 'blake3 digest one character short'
     schema:
       expect: invalid
       cue-error: '(out of bound !~"^(?:sha256|sha512|blake3):")'
+
 
   - files: [test/test-data/fragments/bad-digest-no-separator.yaml]
     definition: '#Digest'
@@ -1000,12 +2089,14 @@ fixtures:
       expect: invalid
       cue-error: 'invalid value "sha256" (out of bound =~"^[a-z0-9]+'
 
+
   - files: [test/test-data/fragments/bad-digest-sha256-uppercase-hex.yaml]
     definition: '#Digest'
     description: 'sha256 digest in uppercase hex'
     schema:
       expect: invalid
       cue-error: '(out of bound !~"^(?:sha256|sha512|blake3):")'
+
 
   - files: [test/test-data/fragments/bad-digest-sha512-length.yaml]
     definition: '#Digest'
@@ -1014,12 +2105,14 @@ fixtures:
       expect: invalid
       cue-error: '(out of bound !~"^(?:sha256|sha512|blake3):")'
 
+
   - files: [test/test-data/fragments/bad-evidence-negative-size.yaml]
     definition: '#_EvidenceStrict'
     description: 'source size below zero'
     schema:
       expect: invalid
       cue-error: 'out of bound >=0'
+
 
   - files: [test/test-data/fragments/bad-evidence-payload-with-download-url.yaml]
     definition: '#_EvidenceStrict'
@@ -1028,12 +2121,14 @@ fixtures:
       expect: invalid
       cue-error: 'inline payload cannot also have a source download-url'
 
+
   - files: [test/test-data/fragments/bad-evidence-payload-with-size.yaml]
     definition: '#_EvidenceStrict'
     description: 'inline payload with a source size'
     schema:
       expect: invalid
       cue-error: 'inline payload cannot also have a source size'
+
 
   - files: [test/test-data/fragments/bad-lexicon-reference-url-no-scheme.yaml]
     definition: '#LexiconReference'
@@ -1042,11 +2137,13 @@ fixtures:
       expect: invalid
       cue-error: 'out of bound =~"^[a-zA-Z][a-zA-Z0-9+.-]*:'
 
+
   - files: [test/test-data/fragments/good-digest-blake3.yaml]
     definition: '#Digest'
     description: 'blake3 digest'
     schema:
       expect: ok
+
 
   - files: [test/test-data/fragments/good-digest-misspelt-algorithm.yaml]
     definition: '#Digest'
@@ -1054,11 +2151,13 @@ fixtures:
     schema:
       expect: ok
 
+
   - files: [test/test-data/fragments/good-digest-sha512.yaml]
     definition: '#Digest'
     description: 'sha512 digest'
     schema:
       expect: ok
+
 
   - files: [test/test-data/fragments/good-digest-unknown-algorithm.yaml]
     definition: '#Digest'
@@ -1078,11 +2177,13 @@ fixtures:
     schema:
       expect: ok
 
+
   - files: [test/test-data/good-aigf-nist-mapping.yaml]
     definition: '#MappingDocument'
     description: 'valid AIGF NIST 800-53 mapping'
     schema:
       expect: ok
+
 
   - files: [test/test-data/good-aigf-principles.yaml]
     definition: '#PrincipleCatalog'
@@ -1090,11 +2191,13 @@ fixtures:
     schema:
       expect: ok
 
+
   - files: [test/test-data/good-aigf-vectors.yaml]
     definition: '#VectorCatalog'
     description: 'valid AIGF vector catalog'
     schema:
       expect: ok
+
 
   - files: [test/test-data/good-aigf.yaml]
     definition: '#GuidanceCatalog'
@@ -1102,11 +2205,48 @@ fixtures:
     schema:
       expect: ok
 
+
   - files: [test/test-data/good-audit-log-coordinate-and-entry-id.yaml]
     definition: '#AuditLog'
     description: 'audit log evidence mapping with both coordinate and entry-id'
     schema:
       expect: ok
+
+
+  - files: [test/test-data/good-audit-log-coverage.yaml]
+    definition: '#AuditLog'
+    description: 'audit log with guideline coverage citing controls, a finding on them and a rationale'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-audit-log-divergence-finding.yaml]
+    definition: '#AuditLog'
+    description: 'audit log whose cadence divergence is decided by a Compliant finding'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-audit-log-method-validation.yaml]
+    definition: '#AuditLog'
+    description: 'audit log with one method validation cited from two verifications'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-audit-log-observations.yaml]
+    definition: '#AuditLog'
+    description: 'audit recording an observation on a control and a strength apart from its findings'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-audit-log-residual.yaml]
+    definition: '#AuditLog'
+    description: 'audit log with the actual residual recorded on a risk finding'
+    schema:
+      expect: ok
+
 
   - files: [test/test-data/good-audit-log-retention.yaml]
     definition: '#AuditLog'
@@ -1114,11 +2254,20 @@ fixtures:
     schema:
       expect: ok
 
+
+  - files: [test/test-data/good-audit-log-weighted.yaml]
+    definition: '#AuditLog'
+    description: 'audit log whose Not Compliant control finding states degree and Policy weight'
+    schema:
+      expect: ok
+
+
   - files: [test/test-data/good-audit-log.yaml]
     definition: '#AuditLog'
     description: 'valid audit log'
     schema:
       expect: ok
+
 
   - files: [test/test-data/good-capability-catalog.yaml]
     definition: '#CapabilityCatalog'
@@ -1126,11 +2275,13 @@ fixtures:
     schema:
       expect: ok
 
+
   - files: [test/test-data/good-ccc.json]
     definition: '#ControlCatalog'
     description: 'valid control catalog JSON'
     schema:
       expect: ok
+
 
   - files: [test/test-data/good-ccc.yaml]
     definition: '#ControlCatalog'
@@ -1138,11 +2289,34 @@ fixtures:
     schema:
       expect: ok
 
+
+  - files: [test/test-data/good-control-catalog-applicability-groups-top-level.yaml]
+    definition: '#ControlCatalog'
+    description: 'control catalog with top-level applicability groups'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-control-catalog-imports-entry-id.yaml]
+    definition: '#ControlCatalog'
+    description: 'valid control catalog whose imports name entries by entry-id'
+    schema:
+      expect: ok
+
+
   - files: [test/test-data/good-enforcement-log.yaml]
     definition: '#EnforcementLog'
     description: 'valid enforcement log'
     schema:
       expect: ok
+
+
+  - files: [test/test-data/good-evaluation-log-config-selection.yaml]
+    definition: '#EvaluationLog'
+    description: 'selection made by configuration records no policy'
+    schema:
+      expect: ok
+
 
   - files: [test/test-data/good-evaluation-log-evidence.yaml]
     definition: '#EvaluationLog'
@@ -1150,11 +2324,34 @@ fixtures:
     schema:
       expect: ok
 
+
+  - files: [test/test-data/good-evaluation-log-policy-selection.yaml]
+    definition: '#EvaluationLog'
+    description: 'selection from a Policy, a Not Applicable finding naming its precondition, and assessment method, executor and parameter values'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-evaluation-log-target-asset-classes.yaml]
+    definition: '#EvaluationLog'
+    description: 'target resource names the asset classes it is an instance of'
+    schema:
+      expect: ok
+
+
   - files: [test/test-data/good-evaluation-log-unstarted.yaml]
     definition: '#EvaluationLog'
     description: 'assessments that never ran omit start'
     schema:
       expect: ok
+
+
+  - files: [test/test-data/good-guidance-applicability-groups-top-level.yaml]
+    definition: '#GuidanceCatalog'
+    description: 'guidance catalog with top-level applicability groups'
+    schema:
+      expect: ok
+
 
   - files: [test/test-data/good-guidance-see-also.yaml]
     definition: '#GuidanceCatalog'
@@ -1162,11 +2359,13 @@ fixtures:
     schema:
       expect: ok
 
+
   - files: [test/test-data/good-lexicon.yaml]
     definition: '#Lexicon'
     description: 'valid lexicon'
     schema:
       expect: ok
+
 
   - files: [test/test-data/good-lifecycle.yaml]
     definition: '#ControlCatalog'
@@ -1174,11 +2373,13 @@ fixtures:
     schema:
       expect: ok
 
+
   - files: [test/test-data/good-mapping-document.yaml]
     definition: '#MappingDocument'
     description: 'valid mapping document'
     schema:
       expect: ok
+
 
   - files: [test/test-data/good-mapping-strength-boundaries.yaml]
     definition: '#MappingDocument'
@@ -1186,11 +2387,13 @@ fixtures:
     schema:
       expect: ok
 
+
   - files: [test/test-data/good-metadata-gemara-version-prerelease.yaml]
     definition: '#Metadata'
     description: 'metadata with a SemVer pre-release gemara-version'
     schema:
       expect: ok
+
 
   - files: [test/test-data/good-osps.yml]
     definition: '#ControlCatalog'
@@ -1198,11 +2401,6 @@ fixtures:
     schema:
       expect: ok
 
-  - files: [test/test-data/good-policy-accepted-only-risks.yaml]
-    definition: '#Policy'
-    description: 'policy with accepted risks only'
-    schema:
-      expect: ok
 
   - files: [test/test-data/good-policy-applicability-groups.yaml]
     definition: '#Policy'
@@ -1210,17 +2408,76 @@ fixtures:
     schema:
       expect: ok
 
+
+  - files: [test/test-data/good-policy-asset-scope.yaml]
+    definition: '#Policy'
+    description: 'policy scope with three assets carrying applicability groups, one carved out by a scope exclusion with a reason, two levels of one catalog carried by assets, and justifications that implement and mitigate'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-policy-extends.yaml]
+    definition: '#Policy'
+    description: 'child Policy extends a parent declared in mapping-references and adds one requirement with a higher weight'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-policy-guidance-constraint.yaml]
+    definition: '#Policy'
+    description: 'guidance-only policy whose guidance selection carries an ad hoc constraint on one guideline'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-policy-guidance-exclusion.yaml]
+    definition: '#Policy'
+    description: 'guidance-only policy that excludes one guideline with a text-only reason'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-policy-guidance-only.yaml]
+    definition: '#Policy'
+    description: 'policy that selects only guidelines, bound by a contract clause, and assesses one guideline by a manual intent check'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-policy-no-register.yaml]
+    definition: '#Policy'
+    description: 'policy with no risk register: implements-only justifications and no residuals'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-policy-requirements.yaml]
+    definition: '#Policy'
+    description: 'requirements that select one catalog twice (applicability, then a named requirement), and extends another Policy'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-policy-residuals.yaml]
+    definition: '#Policy'
+    description: 'Policy citing two treatments of a declared register, one residual each, with a plan that measures the acceptance criterion'
+    schema:
+      expect: ok
+
+
   - files: [test/test-data/good-policy-retention.yaml]
     definition: '#Policy'
     description: 'policy with retention floor, ceiling and declared anchor'
     schema:
       expect: ok
 
-  - files: [test/test-data/good-policy-risks.yaml]
+
+  - files: [test/test-data/good-policy-scope-exclusion.yaml]
     definition: '#Policy'
-    description: 'policy with mitigated and accepted risks'
+    description: 'policy scope exclusion that carves resources out of an in-scope asset, with the reason'
     schema:
       expect: ok
+
 
   - files: [test/test-data/good-policy-stakeholders.yaml]
     definition: '#Policy'
@@ -1228,11 +2485,90 @@ fixtures:
     schema:
       expect: ok
 
+
+  - files: [test/test-data/good-policy-weighted.yaml]
+    definition: '#Policy'
+    description: 'Policy with a weighted item and an entry weight that overrides it'
+    schema:
+      expect: ok
+
+
   - files: [test/test-data/good-policy.yaml]
     definition: '#Policy'
     description: 'valid policy'
     schema:
       expect: ok
+
+
+  - files: [test/test-data/good-proposal-0003-images-scan.yaml]
+    definition: '#EvaluationLog'
+    description: 'proposal 0003 images bucket storage scan (Layer 4 and 5 example), verbatim'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-proposal-0003-invoicing-policy.yaml]
+    definition: '#Policy'
+    description: 'proposal 0003 invoicing policy, verbatim: controls for a shared risk and residuals accepted by the fraud owner'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-proposal-0003-store-register.yaml]
+    definition: '#RiskCatalog'
+    description: 'proposal 0003 store register, verbatim: inherent ratings, qualified references, accountable owners and treatments'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-proposal-0003-vpn-review.yaml]
+    definition: '#EvaluationLog'
+    description: 'proposal 0003 VPN access review (Layer 4 and 5 example), verbatim'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-proposal-0003-website-policy.yaml]
+    definition: '#Policy'
+    description: 'proposal 0003 website policy, verbatim: controls carrying register mitigations and residuals accepted by the risk owners'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-risk-catalog-asset-class-dimensions.yaml]
+    definition: '#RiskCatalog'
+    description: 'risk catalog whose asset class carries dimensions, with sensitivity naming a declared classification'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-risk-catalog-asset-scope.yaml]
+    definition: '#RiskCatalog'
+    description: 'risk catalog whose scope assets name its own asset classes, one carved out by a scope exclusion with a reason'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-risk-catalog-avoided.yaml]
+    definition: '#RiskCatalog'
+    description: 'risk register with an avoided risk next to mitigated, accepted and shared treatments'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-risk-catalog-extends.yaml]
+    definition: '#RiskCatalog'
+    description: 'system risk catalog extending the organization catalog, with rated risks and one unrated risk'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-risk-catalog-org-context.yaml]
+    definition: '#RiskCatalog'
+    description: 'organization risk catalog with classifications, asset classes, categories and risk criteria but no risks'
+    schema:
+      expect: ok
+
 
   - files: [test/test-data/good-risk-catalog-stakeholders.yaml]
     definition: '#RiskCatalog'
@@ -1240,11 +2576,20 @@ fixtures:
     schema:
       expect: ok
 
+
+  - files: [test/test-data/good-risk-catalog-treatments.yaml]
+    definition: '#RiskCatalog'
+    description: 'risk register with one mitigation, one acceptance bounded by a criterion, and one share'
+    schema:
+      expect: ok
+
+
   - files: [test/test-data/good-risk-catalog.yaml]
     definition: '#RiskCatalog'
     description: 'valid risk catalog'
     schema:
       expect: ok
+
 
   - files: [test/test-data/good-security-policy.yml]
     definition: '#Policy'
@@ -1252,11 +2597,125 @@ fixtures:
     schema:
       expect: ok
 
+
+  - files: [test/test-data/good-stress-1-policy-data-warehouse.yaml]
+    definition: '#Policy'
+    description: 'stress 1: data warehouse Policy mitigating the shared register risk with its own controls, target Medium'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-stress-1-policy-object-storage.yaml]
+    definition: '#Policy'
+    description: 'stress 1: object storage Policy mitigating the shared register risk with its own control, target Low'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-stress-1-policy-vector-db.yaml]
+    definition: '#Policy'
+    description: 'stress 1: vector database Policy with no requirements, stating the High residual of its own register''s acceptance'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-stress-1-shared-register.yaml]
+    definition: '#RiskCatalog'
+    description: 'stress 1: one register with three service assets rating a CCC.Core.TH01 risk once and mitigating it, naming no Policy'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-stress-1-vector-db-register.yaml]
+    definition: '#RiskCatalog'
+    description: 'stress 1: vector database register extending the shared register, listing the access risk as its own unrated risk on the parent''s asset class and accepting it'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-stress-2-weights-no-register.yaml]
+    definition: '#Policy'
+    description: 'stress 2: Policy with weights and no risks or RiskCatalog'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-stress-3-two-items-two-weights.yaml]
+    definition: '#Policy'
+    description: 'stress 3 (gap): two control selections give one requirement High and Low; the lower weight has no effect and validates'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-stress-4-audit-mixed-weights.yaml]
+    definition: '#AuditLog'
+    description: 'stress 4: control finding weighted Medium from its one failed requirement while a passed sibling is Critical'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-stress-4-policy-mixed-weights.yaml]
+    definition: '#Policy'
+    description: 'stress 4: Policy weighting two requirements of one control Medium and Critical'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-stress-5-extend-reweight.yaml]
+    definition: '#Policy'
+    description: 'stress 5: child Policy re-selects an inherited requirement to tie it to its own mitigation and raises its weight; add-only, validates'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-stress-6-item-risk-cites-acceptance.yaml]
+    definition: '#Policy'
+    description: 'stress 6 (gap): item that adds a requirement with a justification that mitigates an acceptance; validates'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-stress-7-register-rerated.yaml]
+    definition: '#RiskCatalog'
+    description: 'stress 7: next register version re-rating a risk on exposure evidence, citing the audit as evidence (an open question); other risks as in the example'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-stress-8-org-register.yaml]
+    definition: '#RiskCatalog'
+    description: 'stress 8: organization register with an asset class and an organization-level risk from CCC.Core.TH01'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-stress-8-scoped-register.yaml]
+    definition: '#RiskCatalog'
+    description: 'stress 8: scoped register extending the organization register and redeclaring its risk id; valid in CUE, rejected by the tool rule that a child redeclares no parent id'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-stress-9-unweighted-not-compliant.yaml]
+    definition: '#AuditLog'
+    description: 'stress 9: Not Compliant control finding with a degree and no weight, for an unweighted Policy'
+    schema:
+      expect: ok
+
+
+  - files: [test/test-data/good-stress-j1-one-threat-four-risks.yaml]
+    definition: '#RiskCatalog'
+    description: 'stress J1: one threat giving four risks limited to business units only through asset classes'
+    schema:
+      expect: ok
+
+
   - files: [test/test-data/good-threat-catalog.yaml]
     definition: '#ThreatCatalog'
     description: 'threats with vectors'
     schema:
       expect: ok
+
 
   - files: [test/test-data/good-vector-owasp-mapping.yaml]
     definition: '#MappingDocument'
@@ -1264,17 +2723,20 @@ fixtures:
     schema:
       expect: ok
 
+
   - files: [test/test-data/nested-empty.yaml]
     definition: '#ControlCatalog'
     description: 'empty nested catalog'
     schema:
       expect: ok
 
+
   - files: [test/test-data/nested-good-ccc.yaml]
     definition: '#ControlCatalog'
     description: 'valid nested control catalog'
     schema:
       expect: ok
+
 
   - files: [test/test-data/pvtr-baseline-scan.yaml]
     definition: '#EvaluationLog'

@@ -1,0 +1,61 @@
+# Stress scenario 8: the organization register that good-stress-8-scoped-register.yaml
+# extends. It holds the asset class and one organization-level risk from CCC.Core.TH01.
+metadata:
+  id: stress-org-register
+  type: RiskCatalog
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Organization register with one asset class and one organization-level risk from CCC.Core.TH01
+  author:
+    id: risk-management-team
+    name: Risk Management Team
+    type: Human
+  mapping-references:
+    - id: ccc-core-threats
+      title: CCC Core Threats
+      version: "2025.10"
+
+title: Organization Risk Register
+
+groups:
+  - id: CAT-SECURITY
+    title: Security Risk
+    description: Unauthorized access to data.
+    appetite: Low
+    max-severity: Medium
+
+asset-classes:
+  - id: customer-records
+    title: Customer records
+    description: Records that identify a customer, wherever they are stored.
+
+# the whole organization: customer records wherever they are held; * matches every resource uri
+scope:
+  assets:
+    - id: "customer-records-everywhere"
+      asset-class:
+        reference-id: "stress-org-register"
+        entry-id: "customer-records"
+      resources:
+        uris:
+          - "*"
+
+risks:
+  - id: RISK-ACCESS-MISCONFIG
+    title: Customer Records Read Through Misconfigured Access Control
+    description: A misconfigured access policy lets an unauthorized party read customer records.
+    group:
+      reference-id: stress-org-register
+      entry-id: CAT-SECURITY
+    asset-classes:
+      - reference-id: stress-org-register
+        entry-id: customer-records
+    harm: Confidentiality
+    impact: High
+    likelihood: Possible
+    severity: High
+    rationale: Organization-wide view across every service that holds customer records.
+    threats:
+      - reference-id: ccc-core-threats
+        entries:
+          - entry-id: CCC.Core.TH01

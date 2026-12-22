@@ -37,17 +37,23 @@ owner:
   informed:
     - unknown-role
 
+opinion: Passed
+
 summary: "Owner unknown informed role test."
 
-criteria:
-  - reference-id: security-policy
+policy:
+  reference-id: security-policy
 
-results:
-  - id: AR-AC-01
-    title: "MFA enforcement verified"
-    type: Strength
-    description: "Multi-factor authentication is enforced."
-    criteria-reference:
-      reference-id: security-policy
-      entries:
-        - reference-id: AC-01
+objectives:
+  - "Establish that the audited requirement is met."
+
+verifications:
+  - effective-requirement:
+      control:
+        reference-id: security-policy
+        entry-id: OSPS-AC-01
+      requirement:
+        reference-id: security-policy
+        entry-id: OSPS-AC-01.01
+      text: "The project MUST enforce multi-factor authentication for all contributors."
+    outcome: Satisfied

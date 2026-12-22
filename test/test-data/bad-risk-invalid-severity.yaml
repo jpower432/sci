@@ -17,9 +17,18 @@ groups:
     description: Security risk category
     appetite: Low
 
+# round 3: scope is assets only; this fixture had no assets, so its scope dropped
+# technologies: ["Example system"]
+scope: {}
+
 risks:
   - id: RISK-001
     title: Unrecognized Severity
     description: Severity value is not one of Low, Medium, High, or Critical
-    group: CAT-SECURITY
+    group:
+      reference-id: BAD-RISK-INVALID-SEVERITY
+      entry-id: CAT-SECURITY
     severity: Extreme
+    impact: Medium
+    likelihood: Possible
+    rationale: The severity is deliberately outside the four levels so the rating is rejected.

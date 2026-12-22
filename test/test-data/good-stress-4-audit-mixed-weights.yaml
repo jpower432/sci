@@ -1,0 +1,107 @@
+# Stress scenario 4: a control finding whose control has requirements weighted Medium and Critical.
+# Audits good-stress-4-policy-mixed-weights.yaml.
+metadata:
+  id: stress-audit-mixed-weights
+  type: AuditLog
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: "Audit of a control whose requirements carry Medium and Critical weights, where only the Medium one failed"
+  author:
+    id: lead-auditor
+    name: "Jane Auditor"
+    type: Human
+  mapping-references:
+    - id: stress-policy-mixed-weights
+      title: "Repository Access Policy"
+      version: "1.0.0"
+    - id: OSPS
+      title: "Open Source Project Security Baseline"
+      version: "2025.10"
+
+target:
+  id: gemara-repo
+  name: "gemaraproj/gemara"
+  type: Software
+  uri: "https://github.com/gemaraproj/gemara"
+  environment: production
+  owner:
+    name: "Gemara Maintainers"
+    affiliation: "OpenSSF"
+
+stakeholders:
+  parties:
+    - id: jane-auditor
+      name: Jane Auditor
+      type: Human
+      contact:
+        name: "Jane Auditor"
+        affiliation: External Audit Firm
+    - id: project-lead
+      name: Project Lead
+      type: Human
+      contact:
+        name: "Project Lead"
+        affiliation: OpenSSF
+  roles:
+    - id: auditor
+      title: Lead Auditor
+    - id: project-lead
+      title: Project Lead
+  assignments:
+    - role-id: auditor
+      party-ids: [jane-auditor]
+    - role-id: project-lead
+      party-ids: [project-lead]
+
+owner:
+  responsible:
+    - auditor
+  accountable:
+    - project-lead
+
+opinion: Passed with Conditions
+
+summary: "Multi-factor authentication is enforced for most contributors; two dormant accounts lacked it. Every other access requirement held."
+
+policy:
+  reference-id: stress-policy-mixed-weights
+
+objectives:
+  - "Establish that repository access requires multi-factor authentication and that access is reviewed."
+
+verifications:
+  - effective-requirement:
+      control:
+        reference-id: OSPS
+        entry-id: OSPS-AC-01
+      requirement:
+        reference-id: OSPS
+        entry-id: OSPS-AC-01.01
+      text: "The project MUST enforce multi-factor authentication for all contributors."
+      weight: Medium
+    outcome: Not Satisfied
+    rationale: "Two dormant contributor accounts had no second factor."
+
+  - effective-requirement:
+      control:
+        reference-id: OSPS
+        entry-id: OSPS-AC-01
+      requirement:
+        reference-id: OSPS
+        entry-id: OSPS-AC-01.02
+      text: "The project MUST restrict administrative access to named maintainers."
+      weight: Critical
+    outcome: Satisfied
+
+findings:
+  # weight is the highest weight among the control's requirements that did not pass: Medium,
+  # from OSPS-AC-01.01. OSPS-AC-01.02 (Critical) passed and does not count. Under the retired
+  # rule (all verified requirements) the weight would be Critical.
+  - id: F-AC-01
+    control:
+      reference-id: OSPS
+      entry-id: OSPS-AC-01
+    status: Not Compliant
+    degree: Minor
+    weight: Medium
+    description: "Two dormant accounts lacked a second factor; the accounts are easy to disable."

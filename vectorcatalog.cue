@@ -17,7 +17,7 @@ import "list"
 	// vectors is a list of attack vectors documented in this catalog
 	vectors?: [#Vector, ...#Vector] @go(Vectors)
 
-	// when vectors are listed, groups is required, vector ids must be unique, each vector's group must be a declared group id, and each vector's applicability must name declared applicability groups
+	// when vectors are listed, groups is required, vector ids must be unique, each vector's group must be a declared group id
 	if vectors != _|_ {
 		_uniqueVectorIds: {for i, v in vectors {(v.id): "vectors[\(i)]"}}
 		groups: [#Group, ...#Group]
@@ -26,12 +26,6 @@ import "list"
 		// Unify the valid ID list with a list.Contains constraint to require each entry's value exists
 		for i, v in vectors {
 			_groupValidation: "\(i)": _validGroupIds & list.Contains(v.group)
-		}
-		let _validApplicabilityIds = [if metadata."applicability-groups" != _|_ for ag in metadata."applicability-groups" {ag.id}]
-		for i, v in vectors if v.applicability != _|_ {
-			for j, a in v.applicability {
-				_applicabilityValidation: "\(i)-\(j)": _validApplicabilityIds & list.Contains(a)
-			}
 		}
 	}
 }
@@ -49,7 +43,4 @@ import "list"
 
 	// group references by id a catalog group that this vector belongs to
 	group: string @go(Group)
-
-	// applicability specifies the contexts in which this vector can manifest
-	applicability?: [string, ...string] @go(Applicability)
 }

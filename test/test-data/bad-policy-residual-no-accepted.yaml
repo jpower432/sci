@@ -1,0 +1,115 @@
+metadata:
+  id: "storage-amber-policy-001"
+  type: Policy
+  gemara-version: "1.1.0"
+  description: Policy whose residual names the role that accepted it but not when
+  version: "1.0.0"
+  author:
+    id: security-team
+    name: "Security Team"
+    type: Human
+  mapping-references:
+    - id: "storage-controls"
+      title: "Storage Service Control Catalog"
+      version: "1.0.0"
+    - id: "records-guidance"
+      title: "Records Management Guidance"
+      version: "2026-01"
+    - id: "org-risk-context"
+      title: "Organization Risk Context"
+      version: "1.0.0"
+    - id: "customer-contract"
+      title: "Customer Master Services Agreement"
+      version: "2026-01"
+    - id: "org-wide-policy"
+      title: "Organization-wide Security Policy"
+      version: "3.0.0"
+
+title: "Telemetry Storage Policy"
+
+stakeholders:
+  parties:
+    - id: security-lead
+      name: Security Lead
+      type: Human
+  roles:
+    - id: security-owner
+      title: Security Owner
+  assignments:
+    - role-id: security-owner
+      party-ids: [security-lead]
+
+contacts:
+  responsible:
+    - security-owner
+  accountable:
+    - security-owner
+
+# round 3: scope is assets only; this fixture had no assets, so its scope dropped
+# technologies: ["Object Storage"]; sensitivity: ["tlp-amber"]
+scope: {}
+
+extends:
+  reference-id: "org-wide-policy"
+
+requirements:
+  controls:
+    # item A: every requirement at the amber level, minus one the data does not need
+    - reference-id: "storage-controls"
+      applicability:
+        - "tlp-amber"
+      exclusions:
+        - entry-id: "CCC.ObjStor.CN03.AR01"
+          justification:
+            text: "Cross-region replication is not configured for telemetry buckets, and the residual risk is accepted."
+            accepts:
+              reference-id: "org-risk-context"
+              entry-id: "ACC-NO-REPLICATION"
+    # item B: tailors up with one requirement that only the red level carries
+    - reference-id: "storage-controls"
+      entries:
+        - entry-id: "CCC.ObjStor.CN05.AR01"
+          justification:
+            text: "The exposure risk needs the red-level rotation interval for this bucket."
+            mitigates:
+              reference-id: "org-risk-context"
+              entry-id: "MIT-KEY-EXPOSURE"
+
+residuals:
+  - treatment:
+      reference-id: "org-risk-context"
+      entry-id: "MIT-KEY-EXPOSURE"
+    severity: Low
+    likelihood: Unlikely
+    rationale: "Rotation at the red-level interval leaves only a short exposure window."
+    accepted-by: security-owner
+  - treatment:
+      reference-id: "org-risk-context"
+      entry-id: "ACC-NO-REPLICATION"
+    severity: Medium
+    likelihood: Possible
+    evidence:
+      - reference-id: "org-risk-context"
+    rationale: "Regenerating telemetry takes a day, which the business tolerates."
+    accepted-by: security-owner
+    accepted: "2026-12-01T00:00:00Z"
+
+adherence:
+  assessment-plans:
+    - id: "PLAN-REPLICATION"
+      reference-id: "storage-controls"
+      entry-id: "CCC.ObjStor.CN03.AR01"
+      frequency: "quarterly"
+      evaluation-methods:
+        - id: "replication-check"
+          type: Behavioral
+          mode: Automated
+      criteria:
+        - reference-id: "org-risk-context"
+          entry-id: "CRIT-REPLICA-SCORE"
+      parameters:
+        - id: "gap-score"
+          label: "Replication gap score"
+          description: "Score of the replication gap, compared by acceptance criteria."
+          value: 3.5
+  non-compliance: "Non-compliant buckets are quarantined pending remediation"

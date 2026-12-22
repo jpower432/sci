@@ -17,12 +17,17 @@ groups:
     description: Test
     appetite: Low
 
+# round 3: scope is assets only; this fixture had no assets, so its scope dropped
+# technologies: ["Example system"]
+scope: {}
+
 risks:
   - id: RISK-001
     title: Risk One
     description: Risk description
-    group: CAT-TEST
-    severity: Low
+    group:
+      reference-id: BAD-RISK-CATALOG-NO-STAKEHOLDERS
+      entry-id: CAT-TEST
     owner:
       responsible:
         - accountable

@@ -1,0 +1,58 @@
+metadata:
+  id: "storage-amber-policy-001"
+  type: Policy
+  gemara-version: "1.1.0"
+  description: "Policy with requirements that select from no catalog"
+  version: "1.0.0"
+  author:
+    id: security-team
+    name: "Security Team"
+    type: Human
+  mapping-references:
+    - id: "storage-controls"
+      title: "Storage Service Control Catalog"
+      version: "1.0.0"
+    - id: "records-guidance"
+      title: "Records Management Guidance"
+      version: "2026-01"
+    - id: "org-risk-context"
+      title: "Organization Risk Context"
+      version: "1.0.0"
+    - id: "customer-contract"
+      title: "Customer Master Services Agreement"
+      version: "2026-01"
+    - id: "org-wide-policy"
+      title: "Organization-wide Security Policy"
+      version: "3.0.0"
+
+title: "Telemetry Storage Policy"
+
+stakeholders:
+  parties:
+    - id: security-lead
+      name: Security Lead
+      type: Human
+  roles:
+    - id: security-owner
+      title: Security Owner
+  assignments:
+    - role-id: security-owner
+      party-ids: [security-lead]
+
+contacts:
+  responsible:
+    - security-owner
+  accountable:
+    - security-owner
+
+# round 3: scope is assets only; this fixture had no assets, so its scope dropped
+# technologies: ["Object Storage"]; sensitivity: ["tlp-amber"]
+scope: {}
+
+extends:
+  reference-id: "org-wide-policy"
+
+requirements: {}
+
+adherence:
+  non-compliance: "Non-compliant buckets are quarantined pending remediation"

@@ -1,0 +1,74 @@
+# Stress scenario 1: the object storage Policy mitigates the shared register's
+# RISK-ACCESS-MISCONFIG with its own control and targets Low.
+# Valid in CUE, and meant to fail the tool rule that a residual's acceptor holds the risk's
+# accountable owner role (R38): the shared register's RISK-ACCESS-MISCONFIG has no owner.
+metadata:
+  id: stress-policy-object-storage
+  type: Policy
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Object storage Policy that mitigates the shared register's access risk with an object storage control, target Low
+  author:
+    id: security-team
+    name: Security Team
+    type: Human
+  mapping-references:
+    - id: stress-shared-register
+      title: Data Platform Risk Register
+      version: "1.0.0"
+    - id: ccc-object-storage
+      title: CCC Object Storage
+      version: "2025.10"
+
+title: Object Storage Policy
+
+stakeholders:
+  roles:
+    - id: security-owner
+      title: Security Owner
+  assignments:
+    - role-id: security-owner
+      party-ids: [security-lead]
+  parties:
+    - id: security-lead
+      name: Security Lead
+      type: Human
+
+contacts:
+  responsible: [security-owner]
+  accountable: [security-owner]
+
+scope:
+  assets:
+    - id: "object-buckets"
+      asset-class:
+        reference-id: "stress-shared-register"
+        entry-id: "object-data"
+      resources:
+        uris:
+          - "s3://data-platform-*"
+        environments:
+          - "production"
+
+requirements:
+  controls:
+    - reference-id: ccc-object-storage
+      entries:
+        - entry-id: CCC.ObjStor.CN01.AR01
+          justification:
+            text: Blocking public access closes the most common misconfiguration.
+            mitigates:
+              reference-id: "stress-shared-register"
+              entry-id: "MIT-ACCESS"
+
+residuals:
+  - treatment:
+      reference-id: "stress-shared-register"
+      entry-id: "MIT-ACCESS"
+    severity: Low
+    rationale: Public access is blocked at the account level, so a bucket policy mistake exposes nothing.
+    accepted-by: security-owner
+    accepted: "2026-12-01T00:00:00Z"
+
+adherence:
+  non-compliance: Non-compliant buckets are quarantined.

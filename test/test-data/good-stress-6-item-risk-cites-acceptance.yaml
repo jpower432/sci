@@ -1,0 +1,58 @@
+# Stress scenario 6 (gap): an item-level justification that mitigates a register acceptance,
+# the wrong direction for an item that adds a requirement. Whether a mitigates names a mitigation
+# or an acceptance is a tool rule, since the register is a separate file; this one validates.
+metadata:
+  id: stress-policy-item-risk-direction
+  type: Policy
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Policy whose item adds a requirement under an item-level justification that mitigates a register acceptance
+  author:
+    id: security-team
+    name: Security Team
+    type: Human
+  mapping-references:
+    - id: tlp-storage-controls
+      title: Storage Service Control Catalog
+      version: "1.0.0"
+    - id: tlp-storage-risk-assessment
+      title: Object Storage Service Risk Assessment
+      version: "1.0.0"
+
+title: Telemetry Storage Policy
+
+stakeholders:
+  roles:
+    - id: security-owner
+      title: Security Owner
+  assignments:
+    - role-id: security-owner
+      party-ids: [security-lead]
+  parties:
+    - id: security-lead
+      name: Security Lead
+      type: Human
+
+contacts:
+  responsible: [security-owner]
+  accountable: [security-owner]
+
+# round 3: scope is assets only; this fixture had no assets, so its scope dropped
+# technologies: ["Managed object storage"]
+scope: {}
+
+requirements:
+  controls:
+    # The item adds a requirement, so its mitigates should name a mitigated treatment.
+    # It names an accepted one.
+    - reference-id: tlp-storage-controls
+      entries:
+        - entry-id: TLP.ACC.AR02
+      justification:
+        text: A year of retained logs bounds the accepted log-loss risk.
+        mitigates:
+          reference-id: "tlp-storage-risk-assessment"
+          entry-id: "ACC-LOG-STREAMING"
+
+adherence:
+  non-compliance: Non-compliant buckets are quarantined.

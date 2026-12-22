@@ -1,0 +1,66 @@
+# Stress scenario 3: one requirement reached by two control selections with different weights.
+metadata:
+  id: stress-policy-two-weights
+  type: Policy
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Policy whose two control selections reach one requirement with different weights, High by level and Low by entry
+  author:
+    id: security-team
+    name: Security Team
+    type: Human
+  mapping-references:
+    - id: tlp-storage-controls
+      title: Storage Service Control Catalog
+      version: "1.0.0"
+    - id: tlp-org-risk-context
+      title: Organization Risk Assessment Context
+      version: "1.0.0"
+
+title: Export Storage Policy
+
+stakeholders:
+  roles:
+    - id: security-owner
+      title: Security Owner
+  assignments:
+    - role-id: security-owner
+      party-ids: [security-lead]
+  parties:
+    - id: security-lead
+      name: Security Lead
+      type: Human
+
+contacts:
+  responsible: [security-owner]
+  accountable: [security-owner]
+
+# the export buckets carry tlp-red, which is why item A's level applies
+scope:
+  assets:
+    - id: "export-buckets"
+      asset-class:
+        reference-id: "tlp-org-risk-context"
+        entry-id: "customer-exports"
+      resources:
+        ids:
+          - "export-bucket-*"
+      applicability:
+        - "tlp-red"
+
+requirements:
+  controls:
+    # item A: every red-level requirement, TLP.KEY.AR02 among them, at High
+    - reference-id: tlp-storage-controls
+      weight: High
+      applicability: [tlp-red]
+    # item B: the author means to lower TLP.KEY.AR02 to Low. The items unite and the
+    # highest weight wins, so TLP.KEY.AR02 stays High and this weight has no effect.
+    - reference-id: tlp-storage-controls
+      entries:
+        - entry-id: TLP.KEY.AR02
+          # The platform rotates keys itself, so a missed rotation matters less here.
+          weight: Low
+
+adherence:
+  non-compliance: Non-compliant buckets are quarantined.

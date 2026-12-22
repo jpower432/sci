@@ -1,0 +1,44 @@
+metadata:
+  id: TEST-GUIDANCE-AG-DUP
+  type: GuidanceCatalog
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Guidance catalog with two top-level applicability groups sharing one id.
+  author:
+    id: test
+    name: Test Author
+    type: Human
+
+applicability-groups:
+  - id: production
+    title: Production
+    description: Production environments.
+  - id: production
+    title: Production again
+    description: Duplicate id.
+
+title: Duplicate Applicability Group Guidance
+type: Standard
+
+groups:
+  - id: sec
+    title: Security
+    description: Security guidelines.
+
+guidelines:
+  - id: GL-001
+    group: sec
+    title: First Guideline
+    objective: Test objective for first guideline.
+    state: Active
+    see-also:
+      - GL-002
+    applicability:
+      - production
+  - id: GL-002
+    group: sec
+    title: Second Guideline
+    objective: Test objective for second guideline.
+    state: Active
+    see-also:
+      - GL-001

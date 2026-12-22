@@ -459,7 +459,7 @@ func TestStrictHelperBadFixturesFailTheDocument(t *testing.T) {
 		{
 			"test/test-data/bad-audit-log-evidence-neither.yaml", "AuditLog", "Evidence",
 			func(t *testing.T, d map[string]any) map[string]any {
-				for _, r := range sliceOf(d["results"]) {
+				for _, r := range sliceOf(d["verifications"]) {
 					for _, e := range sliceOf(mapOf(r)["evidence"]) {
 						if ev := mapOf(e); ev["payload"] == nil && ev["source"] == nil {
 							return ev

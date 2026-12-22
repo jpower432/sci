@@ -1,0 +1,117 @@
+metadata:
+  id: "bad-policy-level-not-carried"
+  type: Policy
+  gemara-version: "1.1.0"
+  description: "Policy whose requirements select an applicability level that no in-scope asset carries"
+  version: "1.0.0"
+  mapping-references:
+    - id: "osps-baseline"
+      title: "Open Source Project Security Baseline"
+      version: "2026-02"
+    - id: "project-risk-register"
+      title: "Project Risk Register"
+      version: "1.0.0"
+    - id: "foundation-charter"
+      title: "Foundation Security Charter"
+      version: "2.0"
+  author:
+    id: security-team
+    name: "Security Team"
+    type: Human
+
+title: "Policy Scoping Assets"
+
+stakeholders:
+  parties:
+    - id: sec-ops
+      name: Security Operations
+      type: Group
+    - id: ciso-office
+      name: CISO Office
+      type: Group
+  roles:
+    - id: accountable
+      title: Accountable
+    - id: responsible
+      title: Responsible
+  assignments:
+    - role-id: accountable
+      party-ids: [ciso-office]
+    - role-id: responsible
+      party-ids: [sec-ops]
+
+contacts:
+  responsible:
+    - responsible
+  accountable:
+    - accountable
+
+scope:
+  # the release pipeline needs the stricter level
+  assets:
+    - id: "release-pipeline"
+      asset-class:
+        reference-id: "project-risk-register"
+        entry-id: "build-pipeline"
+      resources:
+        uris:
+          - "https://github.com/ossf/*/actions"
+        environments:
+          - "production"
+      applicability:
+        - "maturity-level-2"
+    - id: "source-repositories"
+      asset-class:
+        reference-id: "project-risk-register"
+        entry-id: "source-code"
+      resources:
+        uris:
+          - "https://github.com/ossf/*"
+      applicability:
+        - "maturity-level-1"
+    - id: "marketing-site"
+      asset-class:
+        reference-id: "project-risk-register"
+        entry-id: "public-site"
+      resources:
+        ids:
+          - "site-*"
+      applicability:
+        - "maturity-level-1"
+  out:
+    - resources:
+        ids:
+          - "site-*"
+      reason: "Migrated from scope.out.assets; no reason was recorded."
+
+requirements:
+  guidance:
+    - reference-id: "foundation-charter"
+      entries:
+        - entry-id: "SEC-1"
+      binding:
+        mode: Organizational
+        text: "The project adopts the foundation security charter."
+  controls:
+    # two levels of one scale, each carried by a different in-scope asset
+    - reference-id: "osps-baseline"
+      applicability:
+        - maturity-level-1
+        - maturity-level-2
+        - maturity-level-3
+      justification:
+        text: "The foundation charter requires every project to meet the baseline."
+        implements:
+          reference-id: "foundation-charter"
+          entry-id: "SEC-1"
+    - reference-id: "osps-baseline"
+      entries:
+        - entry-id: "OSPS-BR-01.01"
+          justification:
+            text: "Pinned build inputs carry the register's mitigation of a poisoned dependency."
+            mitigates:
+              reference-id: "project-risk-register"
+              entry-id: "MIT-POISONED-DEPENDENCY"
+
+adherence:
+  non-compliance: "Non-compliant systems will be quarantined pending remediation"

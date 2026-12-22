@@ -22,16 +22,22 @@ groups:
     description: Security risk category
     appetite: Low
 
+# round 3: scope is assets only; this fixture had no assets, so its scope dropped
+# technologies: ["Example system"]
+scope: {}
+
 risks:
   - id: RISK-001
     title: Unsanitized External Knowledge Base Query
     description: Prompt injection or prompt leaking via external knowledge query
-    group: CAT-SECURITY
-    severity: High
+    group:
+      reference-id: BAD-RISK-CATALOG-DUP-ID
+      entry-id: CAT-SECURITY
     rank: 1
   - id: RISK-001
     title: Duplicate Risk
     description: Model extraction risk
-    group: CAT-SECURITY
-    severity: Medium
+    group:
+      reference-id: BAD-RISK-CATALOG-DUP-ID
+      entry-id: CAT-SECURITY
     rank: 2

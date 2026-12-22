@@ -1,5 +1,34 @@
 components:
   schemas:
+    AcceptanceCriterion:
+      description: "AcceptanceCriterion bounds an acceptance: the acceptance holds while the named parameter is within\nmin and max, or is one of values. The register holds only the bound; the Policy assessment plan\nthat measures it names the criterion."
+      properties:
+        description:
+          description: description states the bound in prose
+          type: string
+        id:
+          description: id is unique across the register's acceptance criteria, so a Policy assessment plan can name it
+          type: string
+        max:
+          description: "max is the highest accepted value, inclusive, as in #ScoreRange; a bound that excludes a value is written as the\nstep just below it on the parameter's own scale, such as 6.9 for a CVSS score under 7.0"
+          type: number
+        min:
+          description: "min is the lowest accepted value, inclusive, as in #ScoreRange"
+          type: number
+        parameter:
+          description: parameter names the measured quantity; that it matches a parameter id of the Policy plan naming this criterion is a tool rule
+          type: string
+        values:
+          description: values is the set of accepted values, for a parameter that is not a number
+          items:
+            type: string
+          minItems: 1
+          type: array
+      required:
+      - id
+      - parameter
+      type: object
+      x-status: experimental
     AcceptedMethod:
       description: AcceptedMethod defines a method for evaluation or enforcement.
       properties:
@@ -25,29 +54,46 @@ components:
     AcceptedRisk:
       description: |-
         AcceptedRisk documents a risk the organization has chosen to accept,
-        optionally linking it to a mitigated risk when the acceptance covers
-        residual risk after partial mitigation.
+        optionally linking it to a mitigation when the acceptance covers what
+        is left after partial mitigation.
       properties:
+        authority:
+          description: |-
+            authority lists the stakeholder role ids that accepted the risk; it is required, since an acceptance with no
+            authority says nothing about who accepted the risk
+          items:
+            type: string
+          minItems: 1
+          type: array
+        criteria:
+          description: |-
+            criteria bound what is accepted; outside them the acceptance does not apply. A Policy's
+            assessment plan names the criteria it measures, since a register never references a Policy.
+          items:
+            $ref: "#/components/schemas/AcceptanceCriterion"
+          minItems: 1
+          type: array
         id:
-          description: id uniquely identifies this accepted risk entry
+          description: id uniquely identifies this treatment among all of the register's treatments
           type: string
         justification:
           description: justification explains why the risk is accepted
           type: string
+        review:
+          allOf:
+          - $ref: "#/components/schemas/RiskReview"
+          description: review says when the acceptance is revisited
         risk:
-          allOf:
-          - $ref: "#/components/schemas/EntryMapping"
-          description: risk references the risk being accepted
-        scope:
-          allOf:
-          - $ref: "#/components/schemas/Scope"
-          description: scope defines where the risk acceptance applies
+          description: risk is the id of a risk in this register's risks
+          type: string
         target-id:
-          description: target-id optionally links this acceptance to a mitigated risk entry; when set it must match the id of an entry in risks.mitigated
+          description: target-id optionally names the mitigated treatment whose remainder this acceptance covers; when set it must match the id of an entry in this register's treatments.mitigated
           type: string
       required:
       - id
       - risk
+      - justification
+      - authority
       type: object
       x-status: experimental
     ActionResult:
@@ -101,6 +147,40 @@ components:
           description: contact is contact information for the actor
       type: object
       x-status: stable
+    ActualResidual:
+      description: "ActualResidual is the residual risk an audit of one Policy version found remains on the\nlog's one target, next to the target residual that Policy version states. It is per\ntarget: a view across the Policy's governed targets is a tool roll-up. It counts the\ncontrols as they actually performed, and it never changes a register rating, which is\ninherent. Whether it is within tolerance is derived, not stated: the actual is at most\nthe max-severity of the risk's category in the register, a tool rule."
+      properties:
+        actual:
+          allOf:
+          - $ref: "#/components/schemas/Severity"
+          description: actual is the residual the audit found
+        assessed-risk:
+          allOf:
+          - $ref: "#/components/schemas/EntryMapping"
+          description: assessed-risk names the RiskCatalog risk this actual residual is about; it informs no register rating
+        likelihood:
+          allOf:
+          - $ref: "#/components/schemas/Likelihood"
+          description: likelihood is how likely the residual is to be realized
+        rationale:
+          description: rationale says how the auditor reached the actual
+          type: string
+        target-residual:
+          allOf:
+          - $ref: "#/components/schemas/Severity"
+          description: target-residual is the residual the audited Policy version states for this treatment
+        treatment:
+          allOf:
+          - $ref: "#/components/schemas/EntryMapping"
+          description: |-
+            treatment names the RiskCatalog treatment (mitigated or accepted) the
+            audited Policy's residual points at; the Policy's residual for it was the target
+      required:
+      - treatment
+      - actual
+      - rationale
+      type: object
+      x-status: experimental
     Adherence:
       description: Adherence defines evaluation methods, assessment plans, enforcement methods, retention obligations, and non-compliance notifications.
       properties:
@@ -224,7 +304,7 @@ components:
         An assessment log MUST include start unless its result is Not Run, Unknown or Not Applicable.
       properties:
         applicability:
-          description: Applicability is elevated from the Layer 2 Assessment Requirement to aid in execution and reporting.
+          description: Applicability is the applicability groups the requirement belongs to, copied from the catalog so a consumer can apply its own Policy without fetching it; not the selection.
           items:
             type: string
           minItems: 1
@@ -248,9 +328,23 @@ components:
             type: object
           minItems: 1
           type: array
+        executor:
+          allOf:
+          - $ref: "#/components/schemas/Actor"
+          description: "Executor is the actor that ran this assessment.\nStand-in for gemaraproj/gemara#506; replace with its shape when it merges."
         message:
           description: Message provides additional context about the assessment result.
           type: string
+        method:
+          allOf:
+          - $ref: "#/components/schemas/EntryMapping"
+          description: "Method maps to the method entry used to run this assessment.\nStand-in for gemaraproj/gemara#506; replace with its shape when it merges."
+        parameter-values:
+          description: "ParameterValues are the values the assessment ran with.\nStand-in for gemaraproj/gemara#506; replace with its shape when it merges."
+          items:
+            $ref: "#/components/schemas/ParameterValue"
+          minItems: 1
+          type: array
         plan:
           allOf:
           - $ref: "#/components/schemas/EntryMapping"
@@ -296,6 +390,15 @@ components:
     AssessmentPlan:
       description: AssessmentPlan defines how a specific assessment requirement is evaluated.
       properties:
+        criteria:
+          description: criteria are the register acceptance criteria this plan measures
+          items:
+            $ref: "#/components/schemas/EntryMapping"
+          minItems: 1
+          type: array
+        entry-id:
+          description: "entry-id names the requirement in that catalog this plan evaluates: an assessment requirement, or a\nguideline, checked by a manual or attestation method"
+          type: string
         evaluation-methods:
           items:
             allOf:
@@ -319,11 +422,13 @@ components:
             $ref: "#/components/schemas/Parameter"
           minItems: 1
           type: array
-        requirement-id:
+        reference-id:
+          description: reference-id names the adopted catalog in this artifact's mapping-references
           type: string
       required:
       - id
-      - requirement-id
+      - reference-id
+      - entry-id
       - frequency
       - evaluation-methods
       type: object
@@ -332,7 +437,7 @@ components:
       description: AssessmentRequirement describes a tightly scoped, verifiable condition that must be satisfied and confirmed by an evaluator
       properties:
         applicability:
-          description: applicability is a list of strings describing the situations where this text functions as a requirement for its parent control
+          description: applicability lists every applicability group (level) at which this requirement binds; values are ids from the catalog's applicability-groups; membership is listed, never computed from the order of levels
           items:
             type: string
           minItems: 1
@@ -369,21 +474,106 @@ components:
     AssessmentStep:
       type: string
       x-status: stable
+    AssetClass:
+      description: "AssetClass is a class of primary asset (information or a business process): a\nshape that many instances share. Instances appear later as evaluated resources\nthat a policy's scope assigns to the class."
+      properties:
+        baseline-impact:
+          allOf:
+          - $ref: "#/components/schemas/BaselineImpact"
+          description: |-
+            baseline-impact raises the classification's baseline for this class, per kind of
+            harm, and is never lower than it; together with the classification it is the
+            class's criticality
+        capabilities:
+          description: "capabilities are the Layer 2 capabilities this class relies on: its\nsupporting assets, and the routes threats reach it by. These links are the\nattack surface: which capabilities reach this class."
+          items:
+            $ref: "#/components/schemas/MultiEntryMapping"
+          minItems: 1
+          type: array
+        classification:
+          allOf:
+          - $ref: "#/components/schemas/EntryMapping"
+          description: classification names a classification level, in this register or the one it extends
+        description:
+          type: string
+        dimensions:
+          allOf:
+          - $ref: "#/components/schemas/Dimensions"
+          description: "dimensions categorize this class of asset: its technologies, regions, data classifications and users"
+        id:
+          type: string
+        owner:
+          allOf:
+          - $ref: "#/components/schemas/RACI"
+          description: owner names the roles that own this asset class
+        title:
+          type: string
+      required:
+      - id
+      - title
+      - description
+      type: object
+      x-status: experimental
+    AuditFinding:
+      allOf:
+      - $ref: "#/components/schemas/Finding"
+      - required:
+        - status
+        - id
+      description: |-
+        AuditFinding is the audit's decision about one control objective or one risk. It
+        decides from the verifications and doesn't restate them.
+      properties:
+        id:
+          description: id uniquely identifies this finding
+          type: string
+        residual:
+          allOf:
+          - $ref: "#/components/schemas/ActualResidual"
+          description: residual records the actual residual risk the auditor found for one risk
+        response:
+          allOf:
+          - $ref: "#/components/schemas/EntryMapping"
+          description: response names the enforcement action behind the current disposition
+        risk:
+          allOf:
+          - $ref: "#/components/schemas/EntryMapping"
+          description: risk names the risk this finding decides
+        status:
+          allOf:
+          - $ref: "#/components/schemas/ComplianceStatus"
+          description: status is the audit's decision
+        weight:
+          allOf:
+          - $ref: "#/components/schemas/Weight"
+          description: "weight is copied from the audited Policy: the highest weight among this\ncontrol's requirements that did not pass"
+      type: object
+      x-status: experimental
     AuditLog:
       allOf:
       - $ref: "#/components/schemas/Log"
       - required:
         - metadata
+        - opinion
         - summary
-        - criteria
-        - results
-      description: AuditLog records results from an audit performed against a target resource
+        - policy
+        - objectives
+        - verifications
+      description: |-
+        AuditLog records an audit's work in three steps. It verifies each requirement
+        the audited Policy governs, finds by deciding compliance once per control
+        objective or risk, and concludes with one opinion on the target.
       properties:
-        criteria:
-          description: criteria defines the acceptable state for the audited resource
+        coverage:
+          description: coverage records how the audit judged each guideline the policy adopted
           items:
-            $ref: "#/components/schemas/ArtifactMapping"
+            $ref: "#/components/schemas/GuidelineCoverage"
           minItems: 1
+          type: array
+        findings:
+          description: findings are the audit's decisions about control objectives and risks
+          items:
+            $ref: "#/components/schemas/AuditFinding"
           type: array
         metadata:
           description: metadata provides detailed data about this log
@@ -395,69 +585,129 @@ components:
           required:
           - type
           type: object
+        method-validations:
+          description: |-
+            method-validations are the validations of assessment methods this audit
+            relied on, declared once and cited from fidelity checks
+          items:
+            $ref: "#/components/schemas/MethodValidation"
+          minItems: 1
+          type: array
+        objectives:
+          description: objectives are what this audit set out to establish
+          items:
+            type: string
+          minItems: 1
+          type: array
+        observations:
+          description: "observations are what the audit noted that decides nothing: observations and strengths, kept apart from findings"
+          items:
+            $ref: "#/components/schemas/Observation"
+          minItems: 1
+          type: array
+        opinion:
+          allOf:
+          - $ref: "#/components/schemas/Opinion"
+          description: opinion is the audit's conclusion in one word
         owner:
           allOf:
           - $ref: "#/components/schemas/RACI"
           description: owner defines the RACI roles responsible for managing the audit
-        results:
-          description: results records audit results against the criteria
-          items:
-            $ref: "#/components/schemas/AuditResult"
-          minItems: 1
-          type: array
+        policy:
+          allOf:
+          - $ref: "#/components/schemas/ArtifactMapping"
+          description: |-
+            policy is the single versioned artifact the evidence was compared against.
+            It also defines scope, so the completeness claim has a governed set.
         stakeholders:
           allOf:
           - $ref: "#/components/schemas/Stakeholders"
           description: stakeholders defines the parties, roles, and assignments for this audit
         summary:
-          description: summary provides the high-level conclusion
+          description: summary is that conclusion in prose, against the objectives
           type: string
+        verifications:
+          description: verifications are one entry per requirement the policy governs
+          items:
+            $ref: "#/components/schemas/VerificationLog"
+          minItems: 1
+          type: array
       type: object
       x-rules:
-      - result ids must be unique, and each result's criteria-reference must name one of the declared criteria
+      - "Each verification is checked against the rest of the log: its references are declared, a verification a reader would question has a finding, and its fidelity checks and evidence are consistent."
+      - An observation's control is read from this log's metadata, as a finding's is, so its reference-id must be declared there or be the log's own id.
       - when an owner is declared, stakeholders must be defined and every role named in owner must be declared in stakeholders.roles
+      - The mapping-reference ids declared in this log's metadata, and the log's own id, which a reference-id may also name. The declared ids are field names, so a mapping reference with no id leaves them incomplete and the checks wait until the id is supplied; the missing id is reported where it is missing. They are read by iterating metadata's fields, because selecting mapping-references directly fails as a whole when any one entry is invalid, and every reference would then be reported as undeclared.
+      - controls the audit verified, keyed "reference-id/entry-id". Aliases of one catalog are not resolved.
+      - controls findings decide, keyed the same way
+      - the ids of the findings on each control, keyed by the control. A finding id repeated is reported by its own check and does not conflict here.
+      - the validation ids declared in method-validations
+      - the method uses each validation covers, keyed "id|plan|method" where plan is empty if the use names none
+      - Finding ids are unique, because guideline coverage cites them, and an observation's id is unique among them too.
+      - Each control objective is decided once. Aliases of one catalog are not resolved, so two aliases count as two controls.
+      - Each risk is decided once where it is the finding's only subject. A finding that also names a control decides the control and may share a risk.
+      - Each finding names a subject the audit verified, its references are declared, and a Not Compliant control finding states a degree.
+      - Each guideline's controls are verified, its findings are findings on those controls, and its references are declared.
+      - Validation ids are unique, because fidelity checks cite them.
+      - A method validation's methods and corpus are read from this log's metadata, so each reference-id must be declared there or be the log's own id.
+      - The policy is read from this log's metadata, so its reference-id must be declared there or be the log's own id.
       x-status: experimental
-    AuditResult:
-      description: AuditResult records a single result with supporting evidence and recommendations.
+    AvoidedRisk:
+      description: "AvoidedRisk records the decision to avoid a risk: to end the activity or remove the asset that gives rise to it.\nThat no in-scope asset still carries an asset class the risk harms is a tool rule."
       properties:
-        criteria-reference:
-          allOf:
-          - $ref: "#/components/schemas/MultiEntryMapping"
-          description: criteria-reference maps this result to specific criteria entries
-        description:
-          description: description explains the result in detail
-          type: string
-        evidence:
-          description: evidence records the data sources that support this result
-          items:
-            allOf:
-            - $ref: "#/components/schemas/Evidence"
-            type: object
-          minItems: 1
-          type: array
         id:
-          description: id uniquely identifies this result
+          description: id uniquely identifies this treatment among all of the register's treatments
           type: string
-        recommendations:
-          description: recommendations records corrective actions for this result
-          items:
-            $ref: "#/components/schemas/Recommendation"
-          minItems: 1
-          type: array
-        title:
-          description: title describes this result at a glance
+        justification:
+          description: "justification explains why the risk is avoided and how: the activity ended or the asset removed"
           type: string
-        type:
-          allOf:
-          - $ref: "#/components/schemas/ResultType"
-          description: type classifies the nature of this result
+        risk:
+          description: risk is the id of a risk in this register's risks
+          type: string
       required:
       - id
-      - title
-      - type
-      - description
-      - criteria-reference
+      - risk
+      - justification
       type: object
+      x-status: experimental
+    BaselineImpact:
+      description: BaselineImpact rates the impact of each kind of harm before any context is known.
+      properties:
+        availability:
+          $ref: "#/components/schemas/Impact"
+        confidentiality:
+          $ref: "#/components/schemas/Impact"
+        integrity:
+          $ref: "#/components/schemas/Impact"
+      type: object
+      x-status: experimental
+    Binding:
+      description: Binding says why an obligation applies to this Policy's scope.
+      properties:
+        mode:
+          allOf:
+          - $ref: "#/components/schemas/BindingMode"
+          description: mode is what makes the obligation bind
+        source:
+          allOf:
+          - $ref: "#/components/schemas/EntryMapping"
+          description: source cites the law, contract clause or other instrument that imposes the obligation
+        text:
+          description: text states why the obligation applies here
+          type: string
+      required:
+      - mode
+      - text
+      type: object
+      x-status: experimental
+    BindingMode:
+      description: BindingMode is what makes an obligation bind.
+      enum:
+      - Legal
+      - Contractual
+      - Organizational
+      - Voluntary
+      type: string
       x-status: experimental
     Capability:
       description: Capability describes a system capability such as a feature, component or object.
@@ -543,33 +793,24 @@ components:
       - when extends is set, metadata.mapping-references is required
       - when imports are listed, metadata.mapping-references is required
       x-status: stable
-    CatalogImport:
-      description: CatalogImport defines how to import control catalogs with optional exclusions and constraints.
+    Classification:
+      description: |-
+        Classification is one level of a data classification scheme, with the
+        baseline impact of harm to anything classified at that level.
       properties:
-        applicability:
-          description: |-
-            applicability selects the applicability groups to adopt from this imported catalog. Each ID must match
-            an entry in the catalog's metadata."applicability-groups". A requirement is in play when any of its
-            applicability IDs is selected.
-          items:
-            type: string
-          minItems: 1
-          type: array
-        constraints:
-          items:
-            $ref: "#/components/schemas/Constraint"
-          minItems: 1
-          type: array
-        exclusions:
-          description: exclusions lists the control and assessment requirement IDs from the imported catalog that this policy leaves out
-          items:
-            type: string
-          minItems: 1
-          type: array
-        reference-id:
+        baseline-impact:
+          $ref: "#/components/schemas/BaselineImpact"
+        description:
+          type: string
+        id:
+          type: string
+        title:
           type: string
       required:
-      - reference-id
+      - id
+      - title
+      - description
+      - baseline-impact
       type: object
       x-status: experimental
     CollectedAtAnchor:
@@ -578,6 +819,15 @@ components:
         so it is understood without a declaration and a policy may not redeclare it.
       enum:
       - collected-at
+      type: string
+      x-status: experimental
+    ComplianceStatus:
+      description: ComplianceStatus is the audit's decision about one control objective or risk.
+      enum:
+      - Compliant
+      - Not Compliant
+      - Not Applicable
+      - Undetermined
       type: string
       x-status: experimental
     ConfidenceLevel:
@@ -592,18 +842,18 @@ components:
     Constraint:
       description: Constraint defines a prescriptive requirement that applies to a specific guidance or control.
       properties:
+        entry-id:
+          description: Names the entry of the selected catalog that this constraint applies to
+          type: string
         id:
           description: Unique ID for this constraint to enable Layer 5/6 tracking
-          type: string
-        target-id:
-          description: Links to the specific Guidance or Control being constrained
           type: string
         text:
           description: The prescriptive requirement/constraint text
           type: string
       required:
       - id
-      - target-id
+      - entry-id
       - text
       type: object
       x-status: experimental
@@ -687,6 +937,12 @@ components:
         - metadata
       description: ControlCatalog describes a set of related controls and relevant metadata
       properties:
+        applicability-groups:
+          description: applicability-groups is a list of groups (such as levels) that assessment requirements name in their applicability; ids must be unique
+          items:
+            $ref: "#/components/schemas/Group"
+          minItems: 1
+          type: array
         controls:
           description: controls is a list of unique controls defined by this catalog
           items:
@@ -705,8 +961,26 @@ components:
           type: object
       type: object
       x-rules:
-      - when controls are listed, groups and metadata.applicability-groups are required, control ids must be unique, each control's group must be a declared group id, and each assessment requirement's applicability must name declared applicability groups
+      - applicability group ids must be unique
+      - when controls are listed, groups are required, applicability groups must be declared exactly once (top-level applicability-groups, or the deprecated metadata.applicability-groups), control ids must be unique, each control's group must be a declared group id, and each assessment requirement's applicability must name declared applicability groups
       x-status: stable
+    ControlEntry:
+      description: ControlEntry names one entry of the catalog, with an optional reason for selecting it.
+      properties:
+        entry-id:
+          type: string
+        justification:
+          allOf:
+          - $ref: "#/components/schemas/ControlJustification"
+          description: "justification adds to the item's: a mitigates here counts this entry toward that treatment as well"
+        weight:
+          allOf:
+          - $ref: "#/components/schemas/Weight"
+          description: weight is how much this requirement matters in this Policy's scope; an entry's weight overrides its item's; a requirement reached by several items takes the highest
+      required:
+      - entry-id
+      type: object
+      x-status: experimental
     ControlEvaluation:
       description: ControlEvaluation contains the results of evaluating a single Layer 5 control.
       properties:
@@ -746,11 +1020,110 @@ components:
       x-rules:
       - each assessment log's requirement.reference-id must match the control's reference-id, and is taken from the control when left out
       x-status: stable
+    ControlExclusion:
+      description: ControlExclusion removes one entry of the catalog; it always states why.
+      properties:
+        entry-id:
+          type: string
+        justification:
+          $ref: "#/components/schemas/ControlJustification"
+      required:
+      - entry-id
+      - justification
+      type: object
+      x-status: experimental
+    ControlJustification:
+      description: "ControlJustification states why a control selection or exclusion was made. gemaraproj/gemara#641 covers a rationale on exclusions; this widens it to selections. It is named for the control selection because #Justification already belongs to the EnforcementLog.\nA selection's justification names at least one of implements or mitigates and never sets accepts; an exclusion's\nnever sets mitigates, may name the acceptance it relies on in accepts, and may give text alone.\nFacts about the governed items need no justification: a level applies because an in-scope asset carries it."
+      properties:
+        accepts:
+          allOf:
+          - $ref: "#/components/schemas/EntryMapping"
+          description: "accepts names, on an exclusion only, the accepted treatment in a RiskCatalog this Policy references that the\nexclusion relies on: a planned acceptance, not an exception"
+        implements:
+          allOf:
+          - $ref: "#/components/schemas/EntryMapping"
+          description: implements names the guideline the selection implements, in a guidance catalog this Policy selects in requirements.guidance
+        mitigates:
+          allOf:
+          - $ref: "#/components/schemas/EntryMapping"
+          description: |-
+            mitigates names a mitigated treatment in a RiskCatalog this Policy references, whose controls this selection is;
+            an exclusion never sets it
+        text:
+          description: text states the reason
+          type: string
+      required:
+      - text
+      type: object
+      x-status: experimental
+    ControlSelection:
+      description: "ControlSelection selects from one control catalog. Several items may name the same\ncatalog: entries, applicability and exclusions intersect within one item, results are united\nacross items, and exclusions of any item for a catalog apply to all."
+      properties:
+        applicability:
+          description: |-
+            applicability selects the applicability groups to adopt from the catalog. Each id must match
+            a group the catalog declares. A requirement is in play when any of its applicability ids is
+            selected.
+          items:
+            type: string
+          minItems: 1
+          type: array
+        constraints:
+          description: constraints allow policy authors to define ad hoc minimum requirements (e.g., "review at least annually")
+          items:
+            $ref: "#/components/schemas/Constraint"
+          minItems: 1
+          type: array
+        entries:
+          description: entries names the candidate entries; when omitted, every entry of the catalog is a candidate
+          items:
+            $ref: "#/components/schemas/ControlEntry"
+          minItems: 1
+          type: array
+        exclusions:
+          description: exclusions remove entries last, after entries and applicability have selected
+          items:
+            $ref: "#/components/schemas/ControlExclusion"
+          minItems: 1
+          type: array
+        justification:
+          allOf:
+          - $ref: "#/components/schemas/ControlJustification"
+          description: justification explains why this item selects what it does; it covers every entry the item selects
+        reference-id:
+          description: reference-id names the adopted catalog in this artifact's mapping-references
+          type: string
+        weight:
+          allOf:
+          - $ref: "#/components/schemas/Weight"
+          description: weight is how much this requirement matters in this Policy's scope; an entry's weight overrides its item's; a requirement reached by several items takes the highest
+      required:
+      - reference-id
+      type: object
+      x-status: experimental
     Datetime:
       description: Datetime represents an ISO 8601 formatted datetime string
       format: date-time
       type: string
       x-status: stable
+    Degree:
+      description: Degree says how far a finding falls short of a requirement.
+      enum:
+      - Minor
+      - Moderate
+      - Major
+      - Total
+      type: string
+      x-status: experimental
+    Determination:
+      description: Determination is the auditor's judgment of one verification or fidelity check.
+      enum:
+      - Satisfied
+      - Not Satisfied
+      - Not Applicable
+      - Undetermined
+      type: string
+      x-status: experimental
     Digest:
       description: "Digest is the format of a cryptographic hash: algorithm:encoded, e.g.\nsha256:<64 lowercase hex>. A verifier MUST support sha256 and MAY support sha512\nand blake3. sha256, sha512 and blake3 are checked for that algorithm's encoding\nand length; any other algorithm is checked for grammar only and is carried rather\nthan rejected, so a misspelt algorithm name passes as an unknown one. It is one\ndigest rather than a set, because a set holding one matching and one mismatching\ndigest has two defensible readings and this schema could not pick one."
       oneOf:
@@ -764,7 +1137,7 @@ components:
       type: string
       x-status: stable
     Dimensions:
-      description: Dimensions specify the applicability criteria for a policy
+      description: Dimensions categorize an asset class; they never select requirements.
       properties:
         geopolitical:
           description: geopolitical is an optional list of geopolitical regions
@@ -778,7 +1151,7 @@ components:
           minItems: 1
           type: array
         sensitivity:
-          description: sensitivity is an optional list of data classification levels
+          description: sensitivity is an optional list of data classification levels, as ids from the register's classification scheme
           items:
             type: string
           minItems: 1
@@ -805,6 +1178,58 @@ components:
       - Tolerated
       - Clear
       type: string
+      x-status: experimental
+    EffectiveConstraint:
+      description: EffectiveConstraint is a constraint of the policy in force on a requirement.
+      properties:
+        id:
+          type: string
+        text:
+          type: string
+      required:
+      - id
+      - text
+      type: object
+      x-status: experimental
+    EffectiveRequirement:
+      description: EffectiveRequirement is a requirement as it applied to the target at audit time.
+      properties:
+        applicability:
+          description: applicability is the applicability that selected the requirement
+          items:
+            type: string
+          minItems: 1
+          type: array
+        constraints:
+          description: constraints are the policy's constraints in force on the requirement
+          items:
+            $ref: "#/components/schemas/EffectiveConstraint"
+          minItems: 1
+          type: array
+        control:
+          allOf:
+          - $ref: "#/components/schemas/EntryMapping"
+          description: control names the control the requirement belongs to
+        plan:
+          allOf:
+          - $ref: "#/components/schemas/EntryMapping"
+          description: "plan names the assessment plan bound to this requirement, in the same shape\nas AssessmentLog.plan from gemaraproj/gemara#506"
+        requirement:
+          allOf:
+          - $ref: "#/components/schemas/EntryMapping"
+          description: requirement names the assessment requirement
+        text:
+          description: text is the requirement's text as it applied
+          type: string
+        weight:
+          allOf:
+          - $ref: "#/components/schemas/Weight"
+          description: weight is copied from the audited Policy, like applicability
+      required:
+      - control
+      - requirement
+      - text
+      type: object
       x-status: experimental
     Email:
       description: Email represents a validated email address pattern
@@ -919,6 +1344,20 @@ components:
       - entry-id
       type: object
       x-status: stable
+    EntryReference:
+      description: "EntryReference names one entry in the artifact a #MultiEntryMapping refers to.\nExactly one of entry-id and reference-id must be set; reference-id is deprecated."
+      properties:
+        entry-id:
+          description: entry-id names one entry in the referenced artifact
+          type: string
+        reference-id:
+          description: reference-id is deprecated for v1 and removed in v2; use entry-id.
+          type: string
+        remarks:
+          description: remarks is prose regarding the mapped entry or the mapping relationship
+          type: string
+      type: object
+      x-status: stable
     EntryType:
       description: EntryType enumerates the atomic units within Gemara artifacts that can participate in mappings
       enum:
@@ -961,11 +1400,21 @@ components:
           allOf:
           - $ref: "#/components/schemas/Result"
           description: result is the aggregate outcome across all evaluations in this log
+        selection:
+          allOf:
+          - $ref: "#/components/schemas/RunSelection"
+          description: |-
+            selection is the selection applied to this run, once per log, when one was
+            applied. Requirements it left out are absent from the log, not Not
+            Applicable. source Configuration marks a selection made outside a Policy,
+            such as a tool's config; it has no justification behind it. Tools must set
+            this whenever they applied a selection; CUE cannot check that.
       type: object
       x-rules:
       - "Within one evidence list an id appears once: listing an item twice in the same place says nothing. Every rule here skips an item with no id, which the schema already reports where the id is missing."
       - Across the log an evidence id names exactly one evidence item. The same item may appear under its id in another assessment's evidence, which is how one artifact supports several results; two different items may not share an id.
       - An evidence source names where the evidence came from, so its reference-id must be a mapping reference declared in this log's metadata.
+      - A selection's policy and catalogs are read from this log's metadata, so each reference-id must be a mapping reference declared there.
       - The mapping-reference ids declared in this log's metadata, which an evidence source's reference-id must name.
       x-status: stable
     EvaluationMethodType:
@@ -1137,6 +1586,87 @@ components:
       - reason
       type: object
       x-status: experimental
+    FidelityAspect:
+      description: |-
+        FidelityAspect is what a fidelity check examined about how the evidence was
+        produced. Values may be added in a minor release.
+      enum:
+      - Method
+      - Executor
+      - Cadence
+      - Parameters
+      - Validation
+      type: string
+      x-status: experimental
+    FidelityCheck:
+      description: |-
+        FidelityCheck records whether one thing about how evidence was produced matched
+        what the policy prescribed.
+      properties:
+        aspect:
+          allOf:
+          - $ref: "#/components/schemas/FidelityAspect"
+          description: aspect is what this check examined
+        determination:
+          allOf:
+          - $ref: "#/components/schemas/Determination"
+          description: determination is the auditor's judgment of this check
+        evidenced:
+          type: string
+        method:
+          allOf:
+          - $ref: "#/components/schemas/EntryMapping"
+          description: |-
+            method names the accepted method this check concerns, where it concerns one.
+            reference-id names the policy and entry-id names the method. The plan comes
+            from the verification's effective-requirement.plan.
+        required:
+          description: "required and evidenced are stated for divergences: what the policy\nprescribed, and what the evidence showed instead"
+          type: string
+        validation:
+          description: |-
+            validation is the id of the method validation this check relied on. It
+            appears only on a Validation check. A Validation check without one records
+            that no validation was found.
+          type: string
+      required:
+      - aspect
+      - determination
+      type: object
+      x-status: experimental
+    Finding:
+      description: "Finding is the core of a decision about a control objective or risk.\nStand-in for the finding core in gemaraproj/gemara#626, as 0013 proposes to\nchange it: no severity, and degree added. Weight comes from a Policy, so it\nsits on #AuditFinding. Ranking findings by weight and degree is a tool view."
+      properties:
+        control:
+          allOf:
+          - $ref: "#/components/schemas/EntryMapping"
+          description: control names the control objective the finding decides
+        degree:
+          allOf:
+          - $ref: "#/components/schemas/Degree"
+          description: degree is how far the control fell short
+        description:
+          description: |-
+            description explains the finding and, where the audit accepted a divergence,
+            why
+          type: string
+        disposition:
+          description: disposition says where the finding stands
+          enum:
+          - Open
+          - Resolved
+          - Waived
+          type: string
+        recommendations:
+          description: recommendations records corrective actions for this finding
+          items:
+            $ref: "#/components/schemas/Recommendation"
+          minItems: 1
+          type: array
+      required:
+      - description
+      type: object
+      x-status: experimental
     Group:
       description: Group represents a classification or grouping that can be used in different contexts with semantic meaning derived from its usage
       properties:
@@ -1163,6 +1693,12 @@ components:
         - type
       description: GuidanceCatalog represents a concerted documentation effort to help bring about an optimal future without foreknowledge of the implementation details
       properties:
+        applicability-groups:
+          description: applicability-groups is a list of groups (such as levels) that guidelines name in their applicability; ids must be unique
+          items:
+            $ref: "#/components/schemas/Group"
+          minItems: 1
+          type: array
         exemptions:
           description: exemptions provides information about situations where this guidance is not applicable
           items:
@@ -1194,26 +1730,74 @@ components:
           description: type categorizes this document based on the intent of its contents
       type: object
       x-rules:
+      - applicability group ids must be unique
+      - "applicability groups may be declared in at most one place: top-level applicability-groups, or the deprecated metadata.applicability-groups"
       - when guidelines are listed, groups is required, guideline ids must be unique, each guideline's group must be a declared group id, each guideline's see-also entries must name guideline ids in this catalog, and each guideline's applicability must name declared applicability groups
       x-status: experimental
-    GuidanceImport:
-      description: GuidanceImport defines how to import guidance documents with optional exclusions and constraints.
+    GuidanceEntry:
+      description: GuidanceEntry names one guideline of the catalog.
       properties:
+        entry-id:
+          type: string
+      required:
+      - entry-id
+      type: object
+      x-status: experimental
+    GuidanceExclusion:
+      description: |-
+        GuidanceExclusion removes one guideline of the catalog and says why. A guideline implements and mitigates
+        nothing, so the reason is text alone.
+      properties:
+        entry-id:
+          type: string
+        text:
+          description: text states why the guideline does not apply here
+          type: string
+      required:
+      - entry-id
+      - text
+      type: object
+      x-status: experimental
+    GuidanceSelection:
+      description: "GuidanceSelection selects obligations from one guidance catalog. Entries, applicability and exclusions combine as in\n#ControlSelection. It has no weight and no justification: guidance implements nothing, it is what controls implement."
+      properties:
+        applicability:
+          description: |-
+            applicability selects the applicability groups to adopt from the catalog. Each id must match
+            a group the catalog declares. A guideline is in play when any of its applicability ids is
+            selected.
+          items:
+            type: string
+          minItems: 1
+          type: array
+        binding:
+          allOf:
+          - $ref: "#/components/schemas/Binding"
+          description: "binding says why this obligation applies here: a law, a contract (including one that flows a duty down), an\norganizational mandate such as a charter, or a voluntary adoption"
         constraints:
           description: Constraints allow policy authors to define ad hoc minimum requirements (e.g., "review at least annually").
           items:
             $ref: "#/components/schemas/Constraint"
           minItems: 1
           type: array
-        exclusions:
+        entries:
+          description: entries names the candidate guidelines; when omitted, every guideline of the catalog is a candidate
           items:
-            type: string
+            $ref: "#/components/schemas/GuidanceEntry"
+          minItems: 1
+          type: array
+        exclusions:
+          description: exclusions remove guidelines last, after entries and applicability have selected
+          items:
+            $ref: "#/components/schemas/GuidanceExclusion"
           minItems: 1
           type: array
         reference-id:
+          description: reference-id names the adopted guidance catalog in this artifact's mapping-references
           type: string
       required:
       - reference-id
+      - binding
       type: object
       x-status: experimental
     GuidanceType:
@@ -1229,7 +1813,7 @@ components:
       description: Guideline provides explanatory context and recommendations for designing optimal outcomes
       properties:
         applicability:
-          description: applicability specifies the contexts in which this guideline applies
+          description: applicability lists every applicability group (level) at which this guideline binds; values are ids from the catalog's applicability-groups; membership is listed, never computed from the order of levels; a guideline with no groups can be selected only by id
           items:
             type: string
           minItems: 1
@@ -1302,6 +1886,68 @@ components:
       x-rules:
       - retired guidelines must not have recommendations
       x-status: experimental
+    GuidelineCoverage:
+      description: |-
+        GuidelineCoverage records how the audit judged one guideline the policy adopted.
+        A guideline can't be tested, so it is judged through the controls the audit
+        relied on to support it.
+      properties:
+        controls:
+          description: controls are the verified controls the audit relied on to support the guideline
+          items:
+            $ref: "#/components/schemas/EntryMapping"
+          minItems: 1
+          type: array
+        findings:
+          description: findings are the ids of findings on those controls
+          items:
+            type: string
+          minItems: 1
+          type: array
+        guideline:
+          allOf:
+          - $ref: "#/components/schemas/EntryMapping"
+          description: guideline names the guideline
+        rationale:
+          description: rationale says why a guideline with no controls was judged as it was
+          type: string
+        statement:
+          description: statement says how the audit judged the guideline
+          type: string
+      required:
+      - guideline
+      - statement
+      type: object
+      x-status: experimental
+    Harm:
+      description: Harm is the security property a risk scenario harms.
+      enum:
+      - Confidentiality
+      - Integrity
+      - Availability
+      type: string
+      x-status: experimental
+    Impact:
+      description: "Impact is the consequence of a risk scenario if it happens, on its own scale.\nIt is not a level of risk: #Severity combines impact with likelihood."
+      enum:
+      - Low
+      - Medium
+      - High
+      - Critical
+      type: string
+      x-status: experimental
+    ImpactValue:
+      description: ImpactValue gives one impact level its numeric value.
+      properties:
+        level:
+          $ref: "#/components/schemas/Impact"
+        value:
+          type: number
+      required:
+      - level
+      - value
+      type: object
+      x-status: experimental
     ImplementationDetails:
       description: ImplementationDetails specifies the timeline for policy implementation.
       properties:
@@ -1328,26 +1974,6 @@ components:
       required:
       - evaluation-timeline
       - enforcement-timeline
-      type: object
-      x-status: experimental
-    Imports:
-      description: Imports defines external policies, controls, and guidelines required by this policy.
-      properties:
-        catalogs:
-          items:
-            $ref: "#/components/schemas/CatalogImport"
-          minItems: 1
-          type: array
-        guidance:
-          items:
-            $ref: "#/components/schemas/GuidanceImport"
-          minItems: 1
-          type: array
-        policies:
-          items:
-            $ref: "#/components/schemas/ArtifactMapping"
-          minItems: 1
-          type: array
       type: object
       x-status: experimental
     Justification:
@@ -1456,6 +2082,27 @@ components:
       - Retired
       type: string
       x-status: stable
+    Likelihood:
+      description: Likelihood is how likely a risk scenario is to happen, on its own scale.
+      enum:
+      - Unlikely
+      - Possible
+      - Likely
+      - Probable
+      type: string
+      x-status: experimental
+    LikelihoodValue:
+      description: LikelihoodValue gives one likelihood level its numeric value.
+      properties:
+        level:
+          $ref: "#/components/schemas/Likelihood"
+        value:
+          type: number
+      required:
+      - level
+      - value
+      type: object
+      x-status: experimental
     Log:
       description: Log describes a set of recorded entries from a measurement activity
       properties:
@@ -1596,12 +2243,6 @@ components:
     MappingTarget:
       description: MappingTarget identifies a target entry with optional per-target metadata
       properties:
-        applicability:
-          description: applicability constrains the contexts in which this target mapping holds
-          items:
-            type: string
-          minItems: 1
-          type: array
         confidence-level:
           $ref: "#/components/schemas/ConfidenceLevel"
         entry-id:
@@ -1622,11 +2263,26 @@ components:
       - entry-id
       type: object
       x-status: experimental
+    MatrixCell:
+      description: MatrixCell maps one impact and likelihood pair onto a severity.
+      properties:
+        impact:
+          $ref: "#/components/schemas/Impact"
+        likelihood:
+          $ref: "#/components/schemas/Likelihood"
+        severity:
+          $ref: "#/components/schemas/Severity"
+      required:
+      - impact
+      - likelihood
+      - severity
+      type: object
+      x-status: experimental
     Metadata:
       description: Metadata represents common metadata fields shared across all layers
       properties:
         applicability-groups:
-          description: applicability-groups is a list of groups used to classify within this artifact to specify scope
+          description: "Deprecated: ControlCatalog and GuidanceCatalog declare applicability-groups at the top level. Other artifact types may set it but it has no meaning there. Removed in v2."
           items:
             $ref: "#/components/schemas/Group"
           minItems: 1
@@ -1688,16 +2344,76 @@ components:
       - Gate
       type: string
       x-status: experimental
-    MitigatedRisk:
-      description: MitigatedRisk represents a risk addressed by the policy
+    MethodUse:
+      description: "MethodUse names one accepted method where a policy declares it: under a plan,\nor among the policy's own evaluation-methods when plan is absent."
       properties:
+        method:
+          $ref: "#/components/schemas/EntryMapping"
+        plan:
+          $ref: "#/components/schemas/EntryMapping"
+      required:
+      - method
+      type: object
+      x-status: experimental
+    MethodValidation:
+      description: "MethodValidation is the record of how one assessment method was validated: the\nmethod, the validator, the time, the corpus and every case run. It holds facts.\nWhether the validation was enough is the citing fidelity check's determination."
+      properties:
+        cases:
+          description: cases are every case the method ran on, including the ones it got right
+          items:
+            $ref: "#/components/schemas/ValidationCase"
+          minItems: 1
+          type: array
+        corpus:
+          allOf:
+          - $ref: "#/components/schemas/ArtifactMapping"
+          description: corpus names the reference or test corpus and its version
+        date:
+          allOf:
+          - $ref: "#/components/schemas/Datetime"
+          description: date is when the validation was completed
+        held-out-from-authoring:
+          description: |-
+            held-out-from-authoring states whether the method's authors could see the
+            corpus while writing or tuning the method
+          type: boolean
         id:
-          description: id uniquely identifies this mitigated risk entry so it can be referenced by accepted risks
+          description: id identifies this validation within the audit, for fidelity checks to cite
+          type: string
+        methods:
+          description: |-
+            methods are the uses of the validated method this validation covers. One
+            method, such as a scanner, is often declared under several plans, and one
+            validation covers all of them.
+          items:
+            $ref: "#/components/schemas/MethodUse"
+          minItems: 1
+          type: array
+        validated-by:
+          allOf:
+          - $ref: "#/components/schemas/Actor"
+          description: validated-by is who ran the validation
+      required:
+      - id
+      - methods
+      - validated-by
+      - date
+      - corpus
+      - cases
+      type: object
+      x-status: experimental
+    MitigatedRisk:
+      description: MitigatedRisk records the decision to treat a risk with controls.
+      properties:
+        description:
+          description: description says how the risk is to be mitigated, in prose
+          type: string
+        id:
+          description: id uniquely identifies this treatment among all of the register's treatments, so a Policy and an acceptance can name it
           type: string
         risk:
-          allOf:
-          - $ref: "#/components/schemas/EntryMapping"
-          description: risk references the risk being mitigated
+          description: risk is the id of a risk in this register's risks; a register that extends another inherits none of its risks
+          type: string
       required:
       - id
       - risk
@@ -1714,16 +2430,60 @@ components:
       - $ref: "#/components/schemas/ArtifactMapping"
       - required:
         - entries
-      description: MultiEntryMapping represents a mapping to an external reference with one or more entries.
+      description: |-
+        MultiEntryMapping represents a mapping to an external reference with one or more entries.
+        reference-id names an entry in this artifact's mapping-references; each item in
+        entries names one entry of that artifact.
       properties:
         entries:
-          description: entries is a list of mapping entries
+          description: entries lists the entries of the referenced artifact
           items:
-            $ref: "#/components/schemas/ArtifactMapping"
+            $ref: "#/components/schemas/EntryReference"
           minItems: 1
           type: array
       type: object
+      x-rules:
+      - each entry sets exactly one of entry-id and reference-id
       x-status: stable
+    Observation:
+      description: "Observation is something the audit noted that decides no control objective or risk: an observation, or a strength."
+      properties:
+        control:
+          allOf:
+          - $ref: "#/components/schemas/EntryMapping"
+          description: control names the control objective the observation is about, if any
+        description:
+          description: description states what the audit noted
+          type: string
+        id:
+          description: id uniquely identifies this observation among the log's findings and observations
+          type: string
+        type:
+          allOf:
+          - $ref: "#/components/schemas/ObservationType"
+          description: type says whether this is an observation or a strength
+      required:
+      - id
+      - description
+      - type
+      type: object
+      x-status: experimental
+    ObservationType:
+      description: ObservationType says whether an observation is a plain observation or a strength.
+      enum:
+      - Observation
+      - Strength
+      type: string
+      x-status: experimental
+    Opinion:
+      description: Opinion is the audit's conclusion on the target in one word.
+      enum:
+      - Passed
+      - Passed with Conditions
+      - Failed
+      - Undetermined
+      type: string
+      x-status: experimental
     Parameter:
       description: Parameter defines a configurable parameter for assessment or enforcement activities.
       properties:
@@ -1738,23 +2498,46 @@ components:
           type: string
         label:
           type: string
+        value:
+          description: value is the parameter's value, such as a configured setting or a measured score, which a register acceptance criterion bounds
+          oneOf:
+          - type: number
+          - type: string
       required:
       - id
       - label
       - description
       type: object
       x-status: experimental
+    ParameterValue:
+      description: ParameterValue is the value one parameter took in an assessment.
+      properties:
+        id:
+          description: id names the parameter
+          type: string
+        value:
+          description: value is what the parameter was set to
+          oneOf:
+          - type: number
+          - type: string
+      required:
+      - id
+      - value
+      type: object
+      x-status: stable
     Policy:
-      description: Policy represents a policy document with metadata, contacts, scope, imports, implementation plan, risks, and adherence requirements.
+      description: Policy represents a policy document with metadata, contacts, scope, extends, requirements, implementation plan, residuals, and adherence requirements.
       properties:
         adherence:
           $ref: "#/components/schemas/Adherence"
         contacts:
           $ref: "#/components/schemas/RACI"
+        extends:
+          allOf:
+          - $ref: "#/components/schemas/ArtifactMapping"
+          description: "extends names the one Policy this Policy builds on. This Policy inherits the parent's resolved requirement set\nonly, and may only add: new requirements, higher weights. It never excludes an inherited requirement or lowers\nits weight; that needs an acceptance in the register. The parent's residuals, plans\nand weights are not inherited: this Policy's own cover every requirement it governs. The add-only rules\nneed the parent and are tool rules."
         implementation-plan:
           $ref: "#/components/schemas/ImplementationPlan"
-        imports:
-          $ref: "#/components/schemas/Imports"
         metadata:
           allOf:
           - $ref: "#/components/schemas/Metadata"
@@ -1766,8 +2549,16 @@ components:
               - Policy
               type: string
           type: object
-        risks:
-          $ref: "#/components/schemas/Risks"
+        requirements:
+          allOf:
+          - $ref: "#/components/schemas/Requirements"
+          description: "requirements is the Policy's requirement set: the obligations it adopts from guidance catalogs and the\ncontrols it selects from control catalogs. It is what a Policy that extends this one inherits. These are\nnot Layer 2 assessment requirements, which a control catalog holds and an assessment plan names.\nWithin one item, entries, applicability and exclusions intersect (entries name candidates, or every\nentry at the selected level when only applicability is set; applicability keeps candidates at a selected level; exclusions remove last).\nSeveral items may name the same catalog; their results are united, and exclusions of any item for a\ncatalog apply to all. requirements is the only place that selects."
+        residuals:
+          description: residuals states the residual risk this Policy's controls leave for each register treatment it cites, and who accepted it; an audit of this Policy version records the actual residual against the same treatment
+          items:
+            $ref: "#/components/schemas/PolicyResidual"
+          minItems: 1
+          type: array
         scope:
           $ref: "#/components/schemas/Scope"
         stakeholders:
@@ -1790,11 +2581,71 @@ components:
       - contacts
       - stakeholders
       - scope
-      - imports
       - adherence
       type: object
       x-rules:
+      - the Policy this one extends must be declared in metadata.mapping-references
+      - requirements must select from at least one guidance catalog or control catalog
+      - a requirements item must set applicability or entries, or it selects nothing
+      - every assessment plan's reference-id must be a mapping reference declared in metadata
+      - a requirements item's reference-id must be a mapping reference declared in metadata
+      - the reference-id a control justification implements, mitigates or accepts must be a mapping reference declared in metadata
+      - a guidance selection's binding source names a mapping reference declared in metadata
+      - a control selection's implements names a guidance catalog selected in requirements.guidance, since guidance is the obligation; only the reference-id is checked here, and whether the entry is in that catalog's resolved guidance selection is a tool rule
+      - a selection's justification never sets accepts, since only an exclusion relies on a register acceptance
+      - an exclusion's justification never sets mitigates, since mitigates names a mitigation the selection carries and an excluded entry carries none; an exclusion names the register acceptance it relies on in accepts
+      - a selection's justification, on an item or an entry, names what the selection implements or mitigates; an exclusion's justification may give text alone, since its reason may be the catalog's own (such as a level's description)
+      - every scope asset's asset class names a RiskCatalog declared in metadata.mapping-references; whether the class exists there is a tool rule
+      - when the scope names assets, every applicability level a requirements item selects must be one some scope asset carries
+      - every residual's treatment names a RiskCatalog declared in metadata.mapping-references; whether the treatment exists in that register and is a mitigation or acceptance is a tool rule
+      - a Policy states one residual per register treatment
+      - a residual's accepted-by is a role declared in stakeholders.roles; that a party holding it is one the register assigns to the risk's accountable owner is a tool rule, since it needs the register
+      - the acceptance criteria an assessment plan measures name a RiskCatalog declared in metadata.mapping-references; whether the criterion exists there is a tool rule
       - every role named in a RACI slot must be declared in stakeholders.roles, and every accountable role must have an assignment
+      - The mapping-reference ids declared in this Policy's metadata, which a requirements item, a justification, a scope asset's class, a residual or a plan criterion must name.
+      - "The reference-ids of the guidance catalogs requirements.guidance selects: the obligations a control selection may implement."
+      - "The applicability groups the scope assets carry: the applicability decisions a requirements level applies by. Whether an exclusion in scope.out removes every resource of an asset is a tool rule, so exclusions do not change this set."
+      x-status: experimental
+    PolicyResidual:
+      description: "PolicyResidual is the residual risk this Policy's controls leave for one register treatment: the target, accepted by\nthe risk owner. It counts the controls this Policy ties to the treatment with mitigates, including ones already\nrunning, since the register's rating counts none; an inherited control counts only when this Policy ties it with its\nown mitigates.\nWhether it is within tolerance is derived, not stated: its severity is at most the max-severity of the\nrisk's category in the register, a tool rule."
+      properties:
+        accepted:
+          allOf:
+          - $ref: "#/components/schemas/Datetime"
+          description: accepted is when the residual was accepted
+        accepted-by:
+          description: |-
+            accepted-by is the stakeholder role that accepted this residual; that its holder is the register risk's accountable
+            owner is a tool rule
+          type: string
+        evidence:
+          description: evidence links the artifacts the residual was judged from
+          items:
+            $ref: "#/components/schemas/ArtifactMapping"
+          minItems: 1
+          type: array
+        likelihood:
+          allOf:
+          - $ref: "#/components/schemas/Likelihood"
+          description: likelihood is how likely the residual is to be realized
+        rationale:
+          description: rationale explains how the target was judged
+          type: string
+        severity:
+          allOf:
+          - $ref: "#/components/schemas/Severity"
+          description: severity is the target residual level of risk after the treatment
+        treatment:
+          allOf:
+          - $ref: "#/components/schemas/EntryMapping"
+          description: treatment names a mitigated or accepted treatment in a RiskCatalog this Policy references
+      required:
+      - treatment
+      - severity
+      - rationale
+      - accepted-by
+      - accepted
+      type: object
       x-status: experimental
     Principle:
       description: Principle represents a foundational value or tenet that guides governance, design, and operational decisions
@@ -1897,8 +2748,25 @@ components:
       - goals
       type: object
       x-status: experimental
+    Reach:
+      description: Reach describes who a harm reaches and whether it can be undone.
+      properties:
+        audience:
+          enum:
+          - Internal
+          - Known Recipient
+          - Public
+          type: string
+        containment:
+          enum:
+          - Contained
+          - Recoverable
+          - Uncontained
+          type: string
+      type: object
+      x-status: experimental
     Recommendation:
-      description: Recommendation provides a corrective action for an audit result
+      description: Recommendation provides a corrective action for a finding
       properties:
         id:
           description: id uniquely identifies this recommendation
@@ -1928,11 +2796,37 @@ components:
       - relates-to
       type: string
       x-status: experimental
+    Requirements:
+      description: "Requirements is the Policy's requirement set: the obligations it adopts and the controls it selects. A Policy that\nextends this one inherits it. These are not Layer 2 assessment requirements."
+      properties:
+        controls:
+          description: controls selects from control catalogs
+          items:
+            $ref: "#/components/schemas/ControlSelection"
+          minItems: 1
+          type: array
+        guidance:
+          description: |-
+            guidance selects obligations from guidance catalogs. Each selection says why it binds here, and
+            a control selection's implements names one of these catalogs. A Policy that only mandates guidance selects
+            guidelines here and no controls.
+          items:
+            $ref: "#/components/schemas/GuidanceSelection"
+          minItems: 1
+          type: array
+      type: object
+      x-status: experimental
     Resource:
       allOf:
       - $ref: "#/components/schemas/Entity"
       description: Resource represents an entity that exists in the system and can be evaluated
       properties:
+        asset-classes:
+          description: asset-classes names the asset classes this resource is an instance of; reference-id names the RiskCatalog among the log's mapping references and entry-id names the asset class
+          items:
+            $ref: "#/components/schemas/EntryMapping"
+          minItems: 1
+          type: array
         environment:
           description: environment describes where the resource exists (e.g., production, staging, development, specific region)
           type: string
@@ -1942,7 +2836,33 @@ components:
           description: owner is the contact information for the person or group responsible for managing or owning this resource
       type: object
       x-status: stable
+    ResourceSelector:
+      description: ResourceSelector matches resources by fields they already carry. Each list is a set of patterns, and a field matches when any pattern in its list matches.
+      properties:
+        environments:
+          description: environments are exact environment names
+          items:
+            type: string
+          minItems: 1
+          type: array
+        ids:
+          description: ids are patterns on the resource id
+          items:
+            type: string
+          minItems: 1
+          type: array
+        uris:
+          description: uris are patterns on the resource uri, such as https://github.com/ossf/*; * matches any run of characters including /
+          items:
+            type: string
+          minItems: 1
+          type: array
+      type: object
+      x-status: experimental
     Result:
+      description: |-
+        Result is the outcome of an evaluation. Each outcome answers one question:
+        does anyone claim the requirement does not apply?
       enum:
       - Not Run
       - Passed
@@ -1952,15 +2872,6 @@ components:
       - Unknown
       type: string
       x-status: stable
-    ResultType:
-      description: ResultType classifies the nature of an audit result
-      enum:
-      - Gap
-      - Finding
-      - Observation
-      - Strength
-      type: string
-      x-status: experimental
     Retention:
       description: |-
         Retention records the resolved policy obligations governing referenced evidence.
@@ -2086,17 +2997,47 @@ components:
     Risk:
       description: A Risk represents the potential for negative impact resulting from one or more threats.
       properties:
+        asset-classes:
+          description: asset-classes name the asset classes this scenario harms, in this register or the one it extends
+          items:
+            $ref: "#/components/schemas/EntryMapping"
+          minItems: 1
+          type: array
+        consequence:
+          description: consequence describes the business or operational consequence, in prose
+          type: string
         description:
           description: description explains the risk scenario
           type: string
+        evidence:
+          description: |-
+            evidence links the artifacts the rating was made from, such as a scan,
+            a threat model, or the result of an external method
+          items:
+            $ref: "#/components/schemas/ArtifactMapping"
+          minItems: 1
+          type: array
         group:
-          description: group references by id a catalog group that this risk belongs to
-          type: string
+          allOf:
+          - $ref: "#/components/schemas/EntryMapping"
+          description: group names the risk category this risk belongs to, in this register or the one it extends
+        harm:
+          allOf:
+          - $ref: "#/components/schemas/Harm"
+          description: harm is the security property this scenario harms
         id:
           description: id allows this risk to be referenced by other elements
           type: string
         impact:
-          description: impact describes the business or operational impact
+          allOf:
+          - $ref: "#/components/schemas/Impact"
+          description: impact rates the consequence if the scenario happens, on the shared impact scale
+        likelihood:
+          allOf:
+          - $ref: "#/components/schemas/Likelihood"
+          description: likelihood rates how likely the scenario is to happen
+        method:
+          description: method names how the ratings were combined, such as the matrix in risk-criteria
           type: string
         owner:
           allOf:
@@ -2108,12 +3049,28 @@ components:
             Lower values mean higher relative importance. Omitted when the four severity levels are enough.
             When set, each value must be unique among all risks in the catalog that specify rank.
           type: integer
+        rationale:
+          description: |-
+            rationale explains why the ratings were chosen; where impact is below the
+            baseline of the asset class, it says why
+          type: string
+        reach:
+          allOf:
+          - $ref: "#/components/schemas/Reach"
+          description: reach describes who the harm reaches and whether it can be undone
+        scale:
+          description: scale says how much is at stake, such as a record count
+          type: string
         severity:
           allOf:
           - $ref: "#/components/schemas/Severity"
-          description: severity describes the assessed level of this risk
+          description: "severity is the inherent level of risk for this catalog's scope, before any control: the Policy selects all the\ncontrols and states the residual they leave. It is a rating of the risk, not a residual. Control results in an\naudit never change it; it changes only through a new assessment, which an audit can prompt."
         threats:
-          description: threats link this risk to Layer 2 threats
+          description: |-
+            threats link this risk to Layer 2 threats. When listed, they narrow the scenario to
+            some of the threats that reach its asset classes' capabilities; when omitted, the
+            scenario covers all of them. Whether a listed threat reaches those capabilities is a
+            tool check, since the threat and capability catalogs are separate files.
           items:
             $ref: "#/components/schemas/MultiEntryMapping"
           minItems: 1
@@ -2126,8 +3083,9 @@ components:
       - title
       - description
       - group
-      - severity
       type: object
+      x-rules:
+      - "a rating is all or nothing: when any of impact, likelihood or severity is set, all three and the rationale are required"
       x-status: experimental
     RiskAppetite:
       description: RiskAppetite defines the acceptable level of exposure for a risk category
@@ -2143,13 +3101,27 @@ components:
       - $ref: "#/components/schemas/Catalog"
       - required:
         - metadata
-      description: |-
-        A RiskCatalog is a structured collection of documented risks that may affect an organization,
-        system, or service. It provides a centralized reference for risks that can be mapped to threats
-        and referenced by policies when documenting how those risks are mitigated or accepted.
+      description: "A RiskCatalog is the risk register for a scope: the output of a risk assessment. It takes the threat\nmodel (threats, vectors) and the attack surface (capabilities, the asset classes worth protecting, and\nthe capabilities each class relies on), and records the risks found, their inherent ratings (before any\ncontrol), and the treatment decided for each. The Policies whose controls carry a treatment select all\nthose controls, those already running as well as new ones, and state the residual they leave, which the\nrisk owner accepts. An organization-level catalog may hold only the context — classifications, asset\nclasses, risk categories and risk criteria — which scoped catalogs extend and rate against."
       properties:
+        asset-classes:
+          description: asset-classes lists classes of primary asset, not inventory items
+          items:
+            $ref: "#/components/schemas/AssetClass"
+          minItems: 1
+          type: array
+        classifications:
+          description: classifications is the organization's data classification scheme
+          items:
+            $ref: "#/components/schemas/Classification"
+          minItems: 1
+          type: array
+        extends:
+          description: "extends names the one RiskCatalog this register builds on. The child inherits the parent's context\n(classifications, asset classes, risk categories and risk criteria), never its risks or treatments, and\nmay not redeclare a parent's id, a tool rule since it needs the parent. A register extends one parent, so\nthe list #Catalog declares holds exactly one element here. It is restated from the embedded #Catalog\n(collections.cue) because a guard in this definition cannot name an embedded field, and the projection\ndrops a struct alias."
+          items:
+            $ref: "#/components/schemas/ArtifactMapping"
+          type: array
         groups:
-          description: groups narrows the base groups to risk categories with appetite and severity boundaries
+          description: groups narrows the base groups to risk categories with appetite and a severity tolerance
           items:
             $ref: "#/components/schemas/RiskCategory"
           minItems: 1
@@ -2164,56 +3136,116 @@ components:
           required:
           - type
           type: object
+        risk-criteria:
+          allOf:
+          - $ref: "#/components/schemas/RiskCriteria"
+          description: risk-criteria make the organization's risk criteria checkable
         risks:
           description: risks is a list of risks defined by this catalog
           items:
             $ref: "#/components/schemas/Risk"
           minItems: 1
           type: array
+        scope:
+          allOf:
+          - $ref: "#/components/schemas/Scope"
+          description: scope lists the assets this assessment covers, each an instance of one of this catalog's asset classes or its parent's; required when risks are rated
         stakeholders:
           allOf:
           - $ref: "#/components/schemas/Stakeholders"
           description: stakeholders defines the parties, roles, and standing role assignments for this catalog
+        treatments:
+          allOf:
+          - $ref: "#/components/schemas/Treatments"
+          description: "treatments records the treatment decided for each risk: mitigated, accepted, shared or avoided"
       type: object
       x-rules:
-      - when risks are listed, groups is required, risk ids must be unique, no two risks may share a rank, each risk's group must be a declared group id, and any risk owner roles must be declared in stakeholders.roles
+      - a register extends one parent; the list type cannot be narrowed here because the JSON Schema generator rejects the maxItems a one-element list exports
+      - classification ids must be unique
+      - asset class ids must be unique
+      - an asset class's classification names a classification this catalog declares, or the catalog this one extends
+      - a risk's group names a risk category this catalog declares, or the catalog this one extends; so does each of its asset classes, naming an asset class
+      - each scope asset's asset class names an asset class this catalog declares, or the catalog this one extends
+      - in a catalog that extends nothing, an asset class's sensitivity values must be declared classification ids; whether they include the class's own classification is a tool rule; a catalog that extends another may use that catalog's levels, which are bare ids here, so that check is a tool rule
+      - "an asset class's baseline-impact raises its classification's baseline and never lowers it: for each kind of harm both set, the class's impact is at least the classification's. Checked when the classification is this catalog's own; against a parent's classification it is a tool rule"
+      - when an asset class names an owner, stakeholders is required and the owner roles must be declared in stakeholders.roles, as for risk owners
+      - when risks are listed, scope is required, risk ids must be unique, no two risks may share a rank, and any risk owner roles must be declared in stakeholders.roles
+      - treatment ids must be unique across mitigated, accepted, shared and avoided, since a Policy names a treatment by id alone
+      - every treatment names a risk in this catalog's risks, since a child register inherits no risks; this holds whether or not the catalog extends another
+      - an acceptance's target-id names a mitigated treatment of this register, since a child register inherits no treatments
+      - "every acceptance criterion states a bound: at least one of min, max or values"
+      - acceptance criterion ids are unique across the whole register, so a Policy plan names one criterion by the register's reference-id and the criterion id
+      - an acceptance needs stakeholders, and its authority, which is required, names declared roles; that the authority is the risk's owner or above it is the organization's rule, not checked here
+      - a shared risk needs stakeholders, and its party must be a declared stakeholder party
+      - "The catalog's own classifications, keyed as a reference names them: the catalog's id, then the entry id."
+      - The catalog's own asset classes, keyed the same way.
+      - The catalog's own risk categories, keyed the same way.
+      - "The catalog this one extends: the only other register a reference may name."
+      - The baseline impact of each classification this catalog declares, by classification id.
       x-status: experimental
     RiskCategory:
       allOf:
       - $ref: "#/components/schemas/Group"
-      - required:
-        - appetite
-      description: RiskCategory describes a grouping of risks and defines appetite boundaries
+      description: RiskCategory describes a grouping of risks, the organization's appetite for them, and its tolerance
       properties:
         appetite:
           allOf:
           - $ref: "#/components/schemas/RiskAppetite"
-          description: appetite defines the acceptable level of risk for this category
+          description: "appetite is the organization's attitude to risk of this category: how much it is willing to pursue or keep.\nmax-severity is the tolerance that bounds it."
         max-severity:
           allOf:
           - $ref: "#/components/schemas/Severity"
-          description: "max-severity defines the risk tolerance boundary: the highest severity\nthe organization will accept within this category"
+          description: "max-severity is the risk tolerance: the highest severity the organization will accept within this\ncategory, on the ordinal #Severity scale. A quantitative score reaches it through risk-criteria\nscore-mappings. A residual is within tolerance when its severity is at most this, a tool rule."
       type: object
       x-status: experimental
-    Risks:
-      description: Risks defines mitigated and accepted risks addressed by this policy.
+    RiskCriteria:
+      description: "RiskCriteria hold the numeric values of the organization's scales, the matrix\nthat combines impact and likelihood into a level of risk, and the mappings that\ncarry external scores onto #Severity. Recorded, not applied."
       properties:
-        accepted:
-          description: Accepted risks require rationale (justification) and may include scope. Controls addressing these risks are implicitly identified through threat mappings.
+        matrix:
+          description: "matrix maps impact × likelihood onto #Severity, so a risk's `method`\ncan point at it and a tool can check a rating against it"
           items:
-            $ref: "#/components/schemas/AcceptedRisk"
+            $ref: "#/components/schemas/MatrixCell"
           minItems: 1
           type: array
-        mitigated:
-          description: Mitigated risks only need reference-id and risk-id (no justification required)
+        scales:
+          description: |-
+            scales give each shared level a numeric value, so a method can compute
+            with the ratings Gemara records. The level names stay the shared ones.
+          properties:
+            impact:
+              items:
+                $ref: "#/components/schemas/ImpactValue"
+              minItems: 1
+              type: array
+            likelihood:
+              items:
+                $ref: "#/components/schemas/LikelihoodValue"
+              minItems: 1
+              type: array
+          required:
+          - impact
+          - likelihood
+          type: object
+        score-mappings:
+          description: "score-mappings carry a named external scale, such as CVSS, onto\n#Severity, recorded once instead of per tool"
           items:
-            $ref: "#/components/schemas/MitigatedRisk"
+            $ref: "#/components/schemas/ScoreMapping"
           minItems: 1
           type: array
+        version:
+          type: string
+      required:
+      - version
       type: object
-      x-rules:
-      - when mitigated risks are listed, each mitigated risk id must be unique
-      - when accepted risks are listed, each accepted risk id must be unique, and when target-id is set, it must match an entry in risks.mitigated
+      x-status: experimental
+    RiskReview:
+      description: RiskReview says when and how often an acceptance is revisited.
+      properties:
+        frequency:
+          type: string
+        next-review:
+          $ref: "#/components/schemas/Datetime"
+      type: object
       x-status: experimental
     Role:
       description: Role defines a governance, operational, or interest role that can be bound to parties
@@ -2249,25 +3281,182 @@ components:
       - party-ids
       type: object
       x-status: stable
-    Scope:
-      description: Scope defines what is included and excluded from policy applicability.
+    RunSelection:
+      description: "RunSelection records the selection a run applied: where it came from and\nwhich applicability groups of which catalogs were in play."
       properties:
-        in:
-          $ref: "#/components/schemas/Dimensions"
-        out:
-          $ref: "#/components/schemas/Dimensions"
+        catalogs:
+          description: |-
+            catalogs lists the catalogs the selection applied to, each with the
+            applicability groups that were in play.
+          items:
+            $ref: "#/components/schemas/RunSelectionCatalog"
+          minItems: 1
+          type: array
+        policy:
+          allOf:
+          - $ref: "#/components/schemas/ArtifactMapping"
+          description: "policy is the Policy that made the selection. Required when source is\nPolicy and absent when it is Configuration; #EvaluationLog checks both."
+        source:
+          allOf:
+          - $ref: "#/components/schemas/SelectionSource"
+          description: "source says where the selection came from. Policy: a Policy decided it, and\npolicy names that Policy. Configuration: the run's own configuration\ndecided it, outside any Policy."
       required:
-      - in
+      - source
+      - catalogs
+      type: object
+      x-status: stable
+    RunSelectionCatalog:
+      description: RunSelectionCatalog is the selection applied to one catalog.
+      properties:
+        applicability:
+          description: applicability lists the applicability groups of the catalog that were in play
+          items:
+            type: string
+          minItems: 1
+          type: array
+        reference-id:
+          description: reference-id identifies the catalog, as a mapping reference declared in the log's metadata
+          type: string
+      required:
+      - reference-id
+      - applicability
+      type: object
+      x-status: stable
+    Scope:
+      description: "Scope says what is governed: the assets. It supplies facts about the governed assets and never selects requirements.\nA Policy and a RiskCatalog share it. In a Policy, a scope asset's asset class is from a RiskCatalog the Policy\nreferences; in a RiskCatalog, the scope lists the assets the register assesses, and each asset's class is one of\nthe catalog's own, named with the catalog's own id as reference-id, or, in a register that extends another, the\nparent's. A scope asset's applicability is read only in a Policy, where it is the applicability decision; a\nregister does not read it."
+      properties:
+        assets:
+          description: "assets are the governed assets: resources selected as instances of an asset class, with the applicability groups they carry"
+          items:
+            $ref: "#/components/schemas/ScopeAsset"
+          minItems: 1
+          type: array
+        out:
+          description: |-
+            out carves resources out of the in-scope assets, each with the reason. Which assets an exclusion overlaps is
+            decided by a tool against the real resources, so an exclusion names no asset.
+          items:
+            $ref: "#/components/schemas/ScopeExclusion"
+          minItems: 1
+          type: array
+      type: object
+      x-rules:
+      - The checks below are skipped when assets fails its own validation, so an invalid asset reports only its own error.
+      - a scope exclusion's selector must set at least one field
+      x-status: experimental
+    ScopeAsset:
+      description: "ScopeAsset is one governed asset: the real resources a selector picks, as instances of one asset class,\nwith the applicability groups they carry. Facts about the asset, such as its dimensions and data\nclassification, belong to its asset class in the register."
+      properties:
+        applicability:
+          description: "applicability lists the ids of the applicability groups this asset carries: the applicability decision. A requirements level applies because an in-scope asset carries it.\nThe ids are bare, with no catalog namespace, so one matches a level of that id in any catalog requirements selects from."
+          items:
+            type: string
+          minItems: 1
+          type: array
+        asset-class:
+          allOf:
+          - $ref: "#/components/schemas/EntryMapping"
+          description: asset-class names the asset class the selected resources are instances of; the capabilities exposing the asset come from that class
+        id:
+          description: id names this asset within the scope
+          type: string
+        resources:
+          allOf:
+          - $ref: "#/components/schemas/ResourceSelector"
+          description: resources selects the real resources; a resource matches when it matches every field set here
+      required:
+      - id
+      - asset-class
+      - resources
       type: object
       x-status: experimental
+    ScopeExclusion:
+      description: ScopeExclusion carves resources out of the in-scope assets and says why.
+      properties:
+        reason:
+          description: reason states why the resources are out of scope
+          type: string
+        resources:
+          allOf:
+          - $ref: "#/components/schemas/ResourceSelector"
+          description: resources selects the resources taken out of scope; a resource matches when it matches every field set here
+      required:
+      - resources
+      - reason
+      type: object
+      x-status: experimental
+    ScoreMapping:
+      description: "ScoreMapping carries one named external scale onto #Severity."
+      properties:
+        description:
+          type: string
+        id:
+          type: string
+        ranges:
+          items:
+            $ref: "#/components/schemas/ScoreRange"
+          minItems: 1
+          type: array
+      required:
+      - id
+      - description
+      - ranges
+      type: object
+      x-status: experimental
+    ScoreRange:
+      description: ScoreRange maps a span of external scores onto a severity.
+      properties:
+        max:
+          type: number
+        min:
+          type: number
+        severity:
+          $ref: "#/components/schemas/Severity"
+      required:
+      - severity
+      type: object
+      x-status: experimental
+    SelectionSource:
+      description: SelectionSource says who made a run's selection.
+      enum:
+      - Policy
+      - Configuration
+      type: string
+      x-status: stable
     Severity:
-      description: Severity defines the assessed level of a risk based on its potential impact and likelihood
+      description: "Severity defines the level of risk: impact combined with likelihood"
       enum:
       - Low
       - Medium
       - High
       - Critical
       type: string
+      x-status: experimental
+    SharedRisk:
+      description: "SharedRisk records a risk shared with another party, by insurance, contract or\noutsourcing. The risk owner stays accountable. A share has no residual of its\nown: the risk is the owner's still, and the owner's other treatments carry it."
+      properties:
+        agreement:
+          allOf:
+          - $ref: "#/components/schemas/ArtifactMapping"
+          description: agreement cites the contract, policy or service agreement that carries the share
+        id:
+          description: id uniquely identifies this treatment among all of the register's treatments
+          type: string
+        justification:
+          description: justification explains why the risk is shared
+          type: string
+        party:
+          description: party is the id of a stakeholder party the risk is shared with
+          type: string
+        risk:
+          description: risk is the id of a risk in this register's risks
+          type: string
+      required:
+      - id
+      - risk
+      - party
+      - justification
+      type: object
       x-status: experimental
     Stakeholders:
       description: Stakeholders defines the reusable parties, roles, and optional standing assignments
@@ -2392,6 +3581,37 @@ components:
       x-rules:
       - when threats are listed, groups is required, threat ids must be unique, and each threat's group must be a declared group id
       x-status: stable
+    Treatments:
+      description: "Treatments records the treatment decided for each risk in this register: mitigated with controls,\naccepted, shared with another party, or avoided. A register holds one treatment decision per risk, so scopes\nthat treat a risk differently use separate, scoped registers. The residual a treatment leaves is\nstated by the Policy whose controls carry it, never here."
+      properties:
+        accepted:
+          description: |-
+            accepted lists risks accepted, with the authority, limits and review that bound the acceptance.
+            An accepted risk may justify a Policy control exclusion (tailoring down).
+          items:
+            $ref: "#/components/schemas/AcceptedRisk"
+          minItems: 1
+          type: array
+        avoided:
+          description: avoided lists risks avoided by ending the activity or removing the asset that gives rise to them
+          items:
+            $ref: "#/components/schemas/AvoidedRisk"
+          minItems: 1
+          type: array
+        mitigated:
+          description: mitigated lists risks treated with controls; the controls are the Policy control selections whose justification mitigates names this treatment
+          items:
+            $ref: "#/components/schemas/MitigatedRisk"
+          minItems: 1
+          type: array
+        shared:
+          description: shared lists risks shared with another party, such as an insurer or a provider
+          items:
+            $ref: "#/components/schemas/SharedRisk"
+          minItems: 1
+          type: array
+      type: object
+      x-status: experimental
     TypedMapping:
       allOf:
       - $ref: "#/components/schemas/ArtifactMapping"
@@ -2412,15 +3632,50 @@ components:
       pattern: "^[a-zA-Z][a-zA-Z0-9+.-]*:[^\\s]+$"
       type: string
       x-status: stable
+    ValidationCase:
+      description: |-
+        ValidationCase is one case a method ran on, with the known answer and the
+        method's answer.
+      properties:
+        actual:
+          allOf:
+          - $ref: "#/components/schemas/Result"
+          - enum:
+            - Passed
+            - Failed
+            - Needs Review
+            - Not Applicable
+            - Unknown
+          description: actual is what the method returned
+          type: string
+        exercises:
+          description: "exercises says what the case tests: the input kind, path or condition"
+          type: string
+        expected:
+          allOf:
+          - $ref: "#/components/schemas/Result"
+          - enum:
+            - Passed
+            - Failed
+            - Needs Review
+            - Not Applicable
+          description: |-
+            expected is the known right answer. Needs Review is allowed, for a case
+            whose right answer is to hand it to a person. Unknown is not a known answer.
+          type: string
+        id:
+          description: id identifies the case within the corpus
+          type: string
+      required:
+      - id
+      - exercises
+      - expected
+      - actual
+      type: object
+      x-status: experimental
     Vector:
       description: A Vector represents a method, pathway, or technique through which a threat may be realized or an attack may be carried out.
       properties:
-        applicability:
-          description: applicability specifies the contexts in which this vector can manifest
-          items:
-            type: string
-          minItems: 1
-          type: array
         description:
           description: description explains how the attack vector works
           type: string
@@ -2467,7 +3722,59 @@ components:
           type: array
       type: object
       x-rules:
-      - when vectors are listed, groups is required, vector ids must be unique, each vector's group must be a declared group id, and each vector's applicability must name declared applicability groups
+      - when vectors are listed, groups is required, vector ids must be unique, each vector's group must be a declared group id
+      x-status: experimental
+    VerificationLog:
+      description: VerificationLog records the audit's check of one requirement the policy governs.
+      properties:
+        assessments:
+          description: assessments names the assessments the outcome rests on
+          items:
+            $ref: "#/components/schemas/EvidenceMapping"
+          minItems: 1
+          type: array
+        effective-requirement:
+          allOf:
+          - $ref: "#/components/schemas/EffectiveRequirement"
+          description: effective-requirement is what the policy required, resolved at audit time
+        evidence:
+          description: evidence records the data sources that support this verification
+          items:
+            allOf:
+            - $ref: "#/components/schemas/Evidence"
+            type: object
+          minItems: 1
+          type: array
+        fidelity:
+          description: |-
+            fidelity records whether the evidence was obtained the way the policy
+            prescribed, one entry per thing checked
+          items:
+            $ref: "#/components/schemas/FidelityCheck"
+          minItems: 1
+          type: array
+        outcome:
+          allOf:
+          - $ref: "#/components/schemas/Determination"
+          description: outcome is whether the evidence satisfied the requirement
+        rationale:
+          description: |-
+            rationale says what in the evidence established the outcome, where the
+            evidence doesn't say so itself
+          type: string
+      required:
+      - effective-requirement
+      - outcome
+      type: object
+      x-status: experimental
+    Weight:
+      description: Weight says how much a requirement matters in a Policy's scope.
+      enum:
+      - Low
+      - Medium
+      - High
+      - Critical
+      type: string
       x-status: experimental
 info:
   description: Gemara schema definitions

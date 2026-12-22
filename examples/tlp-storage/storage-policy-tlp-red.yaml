@@ -1,0 +1,212 @@
+# Policy for customer export buckets, which hold customer personal data (TLP:RED).
+# It reads in the order of the decision: what is governed (scope assets and the applicability groups they carry), what each
+# catalog contributes and why (requirements), the residual its controls leave for each register treatment it
+# cites (residuals), and how the controls are assessed (adherence). It holds no risks or treatments:
+# those are in tlp-storage-risk-assessment.
+# Resolved selection: see the derivation at the top of audit-tlp-red-2026q4.yaml.
+metadata:
+  id: storage-policy-tlp-red
+  type: Policy
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Policy for customer export storage that extends the organization baseline, adopts the red level of the storage controls, excludes one requirement under a register acceptance, and measures a CVSS acceptance criterion in its scanning plan
+  author:
+    id: security-team
+    name: Security Team
+    type: Human
+  mapping-references:
+    - id: tlp-storage-controls
+      title: Storage Service Control Catalog
+      version: "1.0.0"
+    - id: tlp-org-risk-context
+      title: Organization Risk Assessment Context
+      version: "1.0.0"
+    - id: tlp-storage-risk-assessment
+      title: Object Storage Service Risk Assessment
+      version: "1.0.0"
+    - id: org-baseline-policy
+      title: Organization Storage Baseline Policy
+      version: "1.0.0"
+
+title: Customer Export Storage Policy (TLP:RED)
+
+stakeholders:
+  parties:
+    - id: security-lead
+      name: Security Lead
+      type: Human
+  roles:
+    - id: security-owner
+      title: Security Owner
+    - id: risk-owner
+      title: Risk Owner
+  assignments:
+    - role-id: security-owner
+      party-ids: [security-lead]
+    - role-id: risk-owner
+      party-ids: [security-lead]
+
+contacts:
+  responsible:
+    - security-owner
+  accountable:
+    - risk-owner
+
+scope:
+  # the asset's technologies and data classification are its asset class's dimensions in the register
+  # the governed buckets: real resources matched as instances of the organization's asset class,
+  # carrying the applicability level their data needs
+  assets:
+    - id: "export-buckets"
+      asset-class:
+        reference-id: "tlp-org-risk-context"
+        entry-id: "customer-exports"
+      resources:
+        ids:
+          - "export-bucket-*"
+        environments:
+          - "production"
+      applicability:
+        - "tlp-red"
+
+extends:
+  reference-id: org-baseline-policy
+
+requirements:
+  controls:
+    # item A: every requirement at the red level, minus the one the accepted risk covers; weight High is the default for the item
+    - reference-id: tlp-storage-controls
+      weight: High
+      applicability:
+        - tlp-red
+      # red applies because the customer-exports asset in scope carries tlp-red in its applicability
+      exclusions:
+        - entry-id: TLP.ACC.AR03
+          justification:
+            text: Streaming access logs to a separate account is not built for export buckets, and the remaining log-loss risk is accepted.
+            accepts:
+              reference-id: "tlp-storage-risk-assessment"
+              entry-id: "ACC-LOG-STREAMING"
+    # item B: no new selection. TLP.KEY.AR02 is already selected by item A; this item raises its
+    # weight and names the mitigation it serves
+    - reference-id: tlp-storage-controls
+      entries:
+        - entry-id: TLP.KEY.AR02
+          weight: Critical
+          justification:
+            text: A rotated key limits how long a disclosed export link or key stays useful, which the disclosure treatment relies on.
+            mitigates:
+              reference-id: "tlp-storage-risk-assessment"
+              entry-id: "MIT-EXPORT-DISCLOSURE"
+    # item C: no new selection either. Each requirement is already selected at tlp-red; this item names
+    # the register mitigation each carries. TLP.KEY.AR02 carries two mitigations, and a justification
+    # names one, so it is named here as well as in item B
+    - reference-id: tlp-storage-controls
+      entries:
+        - entry-id: TLP.VUL.AR01
+          justification:
+            text: Weekly scans find the vulnerabilities the register's mitigation remediates.
+            mitigates:
+              reference-id: "tlp-storage-risk-assessment"
+              entry-id: "MIT-STORAGE-VULN"
+        - entry-id: TLP.EXP.AR01
+          justification:
+            text: Download links that expire within a day limit how long a leaked link exposes an export.
+            mitigates:
+              reference-id: "tlp-storage-risk-assessment"
+              entry-id: "MIT-EXPORT-DISCLOSURE"
+        - entry-id: TLP.KEY.AR02
+          justification:
+            text: Rotating keys within 90 days keeps an exposed key useful only briefly.
+            mitigates:
+              reference-id: "tlp-storage-risk-assessment"
+              entry-id: "MIT-KEY-COMPROMISE"
+
+residuals:
+  - treatment:
+      reference-id: "tlp-storage-risk-assessment"
+      entry-id: "MIT-EXPORT-DISCLOSURE"
+    # Judged against CAT-SECURITY in tlp-org-risk-context: its max-severity, Medium, is the
+    # tolerance ceiling. Medium is within it; High would not be.
+    severity: Medium
+    likelihood: Unlikely
+    rationale: Short-lived download links and 90-day key rotation together leave a small window for disclosure.
+    accepted-by: risk-owner
+    accepted: "2026-12-01T00:00:00Z"
+  - treatment:
+      reference-id: "tlp-storage-risk-assessment"
+      entry-id: "ACC-LOG-STREAMING"
+    severity: Low
+    likelihood: Unlikely
+    rationale: With 365 days of retained logs, a tampered log is still detectable on review.
+    accepted-by: risk-owner
+    accepted: "2026-12-01T00:00:00Z"
+  - treatment:
+      reference-id: "tlp-storage-risk-assessment"
+      entry-id: "MIT-KEY-COMPROMISE"
+    severity: Low
+    likelihood: Unlikely
+    rationale: Rotating keys within 90 days leaves an exposed key a short useful life.
+    accepted-by: risk-owner
+    accepted: "2026-12-01T00:00:00Z"
+  # The acceptance ACC-VULN-BELOW-7 covers what this mitigation leaves (its target-id), so its residual
+  # is folded into this one rather than stated separately: one residual for the mitigation and the
+  # acceptance that refines it. The 0003 store example states an acceptance's residual separately
+  # instead; which rule holds is 0003 open question 38.
+  - treatment:
+      reference-id: "tlp-storage-risk-assessment"
+      entry-id: "MIT-STORAGE-VULN"
+    severity: Medium
+    likelihood: Unlikely
+    rationale: Weekly scans leave open only findings below CVSS 7.0, which the register accepts (ACC-VULN-BELOW-7) until the next platform release.
+    accepted-by: risk-owner
+    accepted: "2026-12-01T00:00:00Z"
+
+adherence:
+  assessment-plans:
+    - id: PLAN-KEY-ROTATION
+      reference-id: tlp-storage-controls
+      entry-id: TLP.KEY.AR02
+      frequency: weekly
+      evaluation-methods:
+        - id: EM-KEY-AGE
+          type: Behavioral
+          mode: Automated
+          description: Read the age of each key from the key management service.
+    - id: PLAN-LOG-RETENTION
+      reference-id: tlp-storage-controls
+      entry-id: TLP.ACC.AR02
+      frequency: monthly
+      evaluation-methods:
+        - id: EM-LOG-RETENTION
+          type: Behavioral
+          mode: Automated
+          description: Read the retention setting of the access log bucket.
+      criteria:
+        - reference-id: tlp-storage-risk-assessment
+          entry-id: CRIT-LOG-RETENTION
+      parameters:
+        - id: retention-days
+          label: Access log retention in days
+          description: Configured retention of the access log bucket, compared by the acceptance criterion.
+          value: 365
+    - id: PLAN-VULN-SCAN
+      reference-id: tlp-storage-controls
+      entry-id: TLP.VUL.AR01
+      frequency: weekly
+      evaluation-methods:
+        - id: EM-VULN-SCAN
+          type: Behavioral
+          mode: Automated
+          description: Scan the storage service and record the highest CVSS score among open findings.
+      # This plan measures the register's acceptance bound CRIT-CVSS-BELOW-7 (cvss-score, max 6.9).
+      # A finding under 7.0 is inside the acceptance; one at 7.0 or above is not, and must be remediated
+      # under MIT-STORAGE-VULN.
+      criteria:
+        - reference-id: tlp-storage-risk-assessment
+          entry-id: CRIT-CVSS-BELOW-7
+      parameters:
+        - id: cvss-score
+          label: Highest CVSS score among open findings
+          description: The highest CVSS v3 base score among open findings, measured at each scan and compared by the acceptance criterion.
+  non-compliance: Non-compliant buckets are reported to the security owner and quarantined pending remediation.

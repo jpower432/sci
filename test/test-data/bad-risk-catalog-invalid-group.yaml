@@ -17,9 +17,14 @@ groups:
     description: Risks arising from unauthorized access or system vulnerabilities
     appetite: Low
 
+# round 3: scope is assets only; this fixture had no assets, so its scope dropped
+# technologies: ["Cloud-native container platform"]
+scope: {}
+
 risks:
   - id: RISK-001
     title: Container Image Supply Chain Compromise
     description: Third-party container images may contain known vulnerabilities.
-    group: nonexistent-group
-    severity: High
+    group:
+      reference-id: EXAMPLE-RISK-CATALOG
+      entry-id: nonexistent-group

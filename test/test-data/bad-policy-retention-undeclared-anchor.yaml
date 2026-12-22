@@ -48,14 +48,9 @@ contacts:
   accountable:
     - general-counsel
 
-scope:
-  in:
-    technologies:
-      - "Cloud Computing"
-
-imports:
-  guidance:
-    - reference-id: records-manual
+# round 3: scope is assets only; this fixture had no assets, so its scope dropped
+# technologies: ["Cloud Computing"]
+scope: {}
 
 adherence:
   retention-anchors:

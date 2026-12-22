@@ -1,0 +1,78 @@
+metadata:
+  id: "osps-adoption-policy-001"
+  type: Policy
+  gemara-version: "1.1.0"
+  description: "Policy with no risk register: every selection justification names the obligation it implements, and the Policy states no residuals"
+  version: "1.0.0"
+  mapping-references:
+    - id: "osps-baseline"
+      title: "Open Source Project Security Baseline"
+      version: "2026-02"
+    - id: "foundation-charter"
+      title: "Foundation Security Charter"
+      version: "2.0"
+  author:
+    id: security-team
+    name: "Security Team"
+    type: Human
+
+title: "Foundation Baseline Adoption Policy"
+
+stakeholders:
+  parties:
+    - id: sec-ops
+      name: Security Operations
+      type: Group
+    - id: ciso-office
+      name: CISO Office
+      type: Group
+  roles:
+    - id: accountable
+      title: Accountable
+    - id: responsible
+      title: Responsible
+  assignments:
+    - role-id: accountable
+      party-ids: [ciso-office]
+    - role-id: responsible
+      party-ids: [sec-ops]
+
+contacts:
+  responsible:
+    - responsible
+  accountable:
+    - accountable
+
+# round 3: scope is assets only; this fixture had no assets, so its scope dropped
+# technologies: ["Open source projects"]
+scope: {}
+
+requirements:
+  guidance:
+    - reference-id: "foundation-charter"
+      entries:
+        - entry-id: "SEC-1"
+        - entry-id: "SEC-4"
+      binding:
+        mode: Organizational
+        text: "The project adopts the foundation security charter."
+  controls:
+    - reference-id: "osps-baseline"
+      applicability:
+        - maturity-level-1
+      justification:
+        text: "The charter requires every project to meet Level 1."
+        implements:
+          reference-id: "foundation-charter"
+          entry-id: "SEC-1"
+    - reference-id: "osps-baseline"
+      entries:
+        - entry-id: "OSPS-VM-01.01"
+          justification:
+            text: "The charter requires a published vulnerability disclosure policy."
+            implements:
+              reference-id: "foundation-charter"
+              entry-id: "SEC-4"
+
+adherence:
+  non-compliance: "Projects below the baseline are reported to the foundation."

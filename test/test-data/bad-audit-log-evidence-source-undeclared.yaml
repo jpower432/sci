@@ -71,32 +71,46 @@ owner:
   accountable:
     - project-lead
 
-summary: "Access control and quality controls are strong. Documentation controls have gaps requiring remediation."
+opinion: Passed
 
-criteria:
-  - reference-id: security-policy
-    remarks: "Organizational policy establishing the audit's scope."
-  - reference-id: OSPS
-    remarks: "Baseline whose controls each result is scored against."
+summary: "Every requirement the policy governs was verified and satisfied. The evidence was produced as the policy prescribed."
 
-results:
-  - id: AR-AC-01
-    title: "MFA enforcement verified"
-    type: Strength
-    description: "Multi-factor authentication is enforced at the organization level for all contributors."
-    criteria-reference:
-      reference-id: OSPS
-      entries:
-        - reference-id: OSPS-AC-01
+policy:
+  reference-id: security-policy
 
-  - id: AR-DO-01
-    title: "User documentation missing"
-    type: Gap
-    description: "No user guide is published or referenced in the Security Insights data."
-    criteria-reference:
-      reference-id: OSPS
-      entries:
-        - reference-id: OSPS-DO-01
+objectives:
+  - "Establish that the project meets the access control, documentation and quality requirements of the Information Security Policy."
+
+verifications:
+  - effective-requirement:
+      control:
+        reference-id: OSPS
+        entry-id: OSPS-AC-01
+      requirement:
+        reference-id: OSPS
+        entry-id: OSPS-AC-01.01
+      text: "The project MUST enforce multi-factor authentication for all contributors."
+    outcome: Satisfied
+    rationale: "Multi-factor authentication is enforced at the organization level for all contributors."
+    evidence:
+      - id: EV-AC-01
+        type: attestation
+        description: "Reviewer attestation recorded in this audit"
+        collected-at: "2026-02-10T15:00:00Z"
+        source:
+          reference-id: audit-log-bad-evidence-source-undeclared
+          coordinate: "$.verifications[0]"
+
+  - effective-requirement:
+      control:
+        reference-id: OSPS
+        entry-id: OSPS-DO-01
+      requirement:
+        reference-id: OSPS
+        entry-id: OSPS-DO-01.01
+      text: "The project MUST publish a user guide."
+    outcome: Satisfied
+    rationale: "A user guide is published and referenced in the Security Insights data."
     evidence:
       - id: EV-DO-01
         type: EvaluationLog
@@ -107,19 +121,17 @@ results:
           entry-id: OSPS-DO-01
           coordinate: "$.results[0].checks[2]"
           digest: "sha256:c4d5e6f7a8b9012cdef34567890abcdef1234567890abcdef1234567890abc12"
-    recommendations:
-      - id: REC-01
-        text: "Add user guide references to the Security Insights file and publish basic user documentation."
-        required: true
 
-  - id: AR-DO-02
-    title: "Vulnerability reporting channel not formalized"
-    type: Finding
-    description: "Private vulnerability reporting was not enabled prior to enforcement remediation."
-    criteria-reference:
-      reference-id: OSPS
-      entries:
-        - reference-id: OSPS-DO-02
+  - effective-requirement:
+      control:
+        reference-id: OSPS
+        entry-id: OSPS-DO-02
+      requirement:
+        reference-id: OSPS
+        entry-id: OSPS-DO-02.01
+      text: "The project MUST provide a private channel for reporting vulnerabilities."
+    outcome: Satisfied
+    rationale: "Private vulnerability reporting is enabled and documented."
     evidence:
       - id: EV-DO-02
         type: EnforcementLog
@@ -127,18 +139,17 @@ results:
         collected-at: "2025-08-22T16:05:00Z"
         source:
           reference-id: enforcement-log
-    recommendations:
-      - id: REC-02
-        text: "Formalize the private vulnerability reporting process and document it in SECURITY.md."
 
-  - id: AR-QA-01
-    title: "Dependency manifests present"
-    type: Observation
-    description: "Repository includes dependency manifests and the dependency graph is accessible via GitHub API."
-    criteria-reference:
-      reference-id: OSPS
-      entries:
-        - reference-id: OSPS-QA-02
+  - effective-requirement:
+      control:
+        reference-id: OSPS
+        entry-id: OSPS-QA-02
+      requirement:
+        reference-id: OSPS
+        entry-id: OSPS-QA-02.01
+      text: "The project MUST keep dependency manifests for its dependencies."
+    outcome: Satisfied
+    rationale: "Repository includes dependency manifests and the dependency graph is accessible via GitHub API."
     evidence:
       - id: EV-QA-01
         type: api-response

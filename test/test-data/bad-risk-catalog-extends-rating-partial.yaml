@@ -1,0 +1,77 @@
+metadata:
+  id: EXAMPLE-STORAGE-RISK-ASSESSMENT
+  type: RiskCatalog
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Invalid - an extending catalog rates a risk without a rationale
+  author:
+    id: risk-management-team
+    name: Risk Management Team
+    type: Human
+  mapping-references:
+    - id: EXAMPLE-ORG-RISK-CONTEXT
+      title: Organization Risk Assessment Context
+      version: "1.0.0"
+      description: Classifications, asset classes, categories and risk criteria
+    - id: EXAMPLE-THREAT-CATALOG
+      title: Example Threat Catalog
+      version: "1.0.0"
+      description: Object storage threat catalog
+
+title: Object Storage Service Risk Assessment
+
+extends:
+  - reference-id: EXAMPLE-ORG-RISK-CONTEXT
+
+# round 3: scope is assets only; this fixture had no assets, so its scope dropped
+# technologies: ["Managed object storage"]
+scope: {}
+
+risks:
+  - id: RISK-EXPORT-DISCLOSURE
+    title: Disclosure of Customer Exports
+    description: A customer export bucket is made readable by unauthorized parties.
+    group:
+      reference-id: EXAMPLE-ORG-RISK-CONTEXT
+      entry-id: CAT-SECURITY
+    asset-classes:
+      - reference-id: EXAMPLE-ORG-RISK-CONTEXT
+        entry-id: customer-exports
+    harm: Confidentiality
+    consequence: Regulatory notification, customer harm, and loss of trust.
+    impact: Critical
+    likelihood: Possible
+    severity: High
+    reach:
+      audience: Public
+      containment: Uncontained
+    scale: Up to several million customer records
+    method: Organization matrix, risk-criteria version 1.0.0
+    rationale: Exports hold customer personal data; public exposure is plausible through a misconfigured bucket policy.
+    threats:
+      - reference-id: EXAMPLE-THREAT-CATALOG
+        entries:
+          - reference-id: THREAT-001
+  - id: RISK-TELEMETRY-TAMPER
+    title: Tampering with Service Telemetry
+    description: An insider alters telemetry to hide an incident.
+    group:
+      reference-id: EXAMPLE-ORG-RISK-CONTEXT
+      entry-id: CAT-OPERATIONAL
+    asset-classes:
+      - reference-id: EXAMPLE-ORG-RISK-CONTEXT
+        entry-id: telemetry
+    harm: Integrity
+    impact: Medium
+    likelihood: Unlikely
+    severity: Low
+  - id: RISK-REGION-OUTAGE
+    title: Regional Storage Outage
+    description: A regional failure makes stored objects unavailable.
+    group:
+      reference-id: EXAMPLE-ORG-RISK-CONTEXT
+      entry-id: CAT-OPERATIONAL
+    asset-classes:
+      - reference-id: EXAMPLE-ORG-RISK-CONTEXT
+        entry-id: telemetry
+    harm: Availability

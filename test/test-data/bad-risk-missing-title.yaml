@@ -17,8 +17,13 @@ groups:
     description: Security risk category
     appetite: Low
 
+# round 3: scope is assets only; this fixture had no assets, so its scope dropped
+# technologies: ["Example system"]
+scope: {}
+
 risks:
   - id: RISK-001
     description: Risk description present but title omitted
-    group: CAT-SECURITY
-    severity: High
+    group:
+      reference-id: BAD-RISK-MISSING-TITLE
+      entry-id: CAT-SECURITY

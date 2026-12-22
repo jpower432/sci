@@ -13,16 +13,24 @@ import "list"
 	#Catalog
 	metadata: type: "ControlCatalog"
 
+	// applicability-groups is a list of groups (such as levels) that assessment requirements name in their applicability; ids must be unique
+	AG="applicability-groups"?: [#Group, ...#Group] @go(ApplicabilityGroups) @yaml("applicability-groups,omitempty")
+
+	// applicability group ids must be unique
+	if AG != _|_ {
+		_uniqueApplicabilityGroupIds: {for i, g in AG {(g.id): "applicability-groups[\(i)]"}}
+	}
+
 	// controls is a list of unique controls defined by this catalog
 	controls?: [#Control, ...#Control] @go(Controls)
 
-	// when controls are listed, groups and metadata.applicability-groups are required, control ids must be unique, each control's group must be a declared group id, and each assessment requirement's applicability must name declared applicability groups
+	// when controls are listed, groups are required, applicability groups must be declared exactly once (top-level applicability-groups, or the deprecated metadata.applicability-groups), control ids must be unique, each control's group must be a declared group id, and each assessment requirement's applicability must name declared applicability groups
 	if controls != _|_ {
 		_uniqueControlIds: {for i, c in controls {(c.id): "controls[\(i)]"}}
 		groups: [#Group, ...#Group]
-		metadata: "applicability-groups": [#Group, ...#Group]
+		_applicabilityGroupsDeclaredOnce: len([if AG != _|_ {1}, if metadata."applicability-groups" != _|_ {1}]) & 1
 		let _validGroupIds = [for g in groups {g.id}]
-		let _validApplicabilityIds = [for ag in metadata."applicability-groups" {ag.id}]
+		let _validApplicabilityIds = [if AG != _|_ for ag in AG {ag.id}, if metadata."applicability-groups" != _|_ for ag in metadata."applicability-groups" {ag.id}]
 
 		// Unify the valid ID list with a list.Contains constraint to require each entry's value exists
 		for i, c in controls {
@@ -77,7 +85,7 @@ import "list"
 	// text is the body of the requirement, typically written as a MUST condition
 	text: string
 
-	// applicability is a list of strings describing the situations where this text functions as a requirement for its parent control
+	// applicability lists every applicability group (level) at which this requirement binds; values are ids from the catalog's applicability-groups; membership is listed, never computed from the order of levels
 	applicability: [string, ...string]
 
 	// recommendation provides readers with non-binding suggestions to aid in evaluation or enforcement of the requirement

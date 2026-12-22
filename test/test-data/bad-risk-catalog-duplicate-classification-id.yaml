@@ -1,0 +1,130 @@
+metadata:
+  id: EXAMPLE-ORG-RISK-CONTEXT
+  type: RiskCatalog
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Invalid - two classifications share an id
+  author:
+    id: risk-management-team
+    name: Risk Management Team
+    type: Human
+
+title: Organization Risk Assessment Context
+
+groups:
+  - id: CAT-SECURITY
+    title: Security Risk
+    description: Risks arising from unauthorized access, data breaches, or exploitation of system vulnerabilities
+    appetite: Low
+    max-severity: High
+  - id: CAT-OPERATIONAL
+    title: Operational Risk
+    description: Risks arising from failures in internal processes, systems, or external events
+    appetite: Moderate
+    max-severity: Critical
+
+stakeholders:
+  parties:
+    - id: data-governance
+      name: Data Governance Office
+      type: Group
+  roles:
+    - id: data-owner
+      title: Data Owner
+      description: Answerable for how a class of data is handled
+  assignments:
+    - role-id: data-owner
+      party-ids: [data-governance]
+
+classifications:
+  - id: public
+    title: Public
+    description: Information approved for release to anyone
+    baseline-impact:
+      confidentiality: Low
+      integrity: Medium
+      availability: Low
+  - id: internal
+    title: Internal
+    description: Information for use inside the organization
+    baseline-impact:
+      confidentiality: Medium
+      integrity: Medium
+      availability: Medium
+  - id: confidential
+    title: Confidential
+    description: Information whose disclosure would harm the organization
+    baseline-impact:
+      confidentiality: High
+      integrity: High
+      availability: Medium
+  - id: customer-personal
+    title: Customer Personal
+    description: Personal information about customers
+    baseline-impact:
+      confidentiality: Critical
+      integrity: High
+      availability: High
+  - id: public
+    title: Public Again
+    description: A second classification with the id of the first
+    baseline-impact:
+      confidentiality: Low
+      integrity: Medium
+      availability: Low
+
+asset-classes:
+  - id: customer-exports
+    title: Customer Exports
+    description: Bulk exports of customer records produced for download
+    classification:
+      reference-id: EXAMPLE-ORG-RISK-CONTEXT
+      entry-id: customer-personal
+    owner:
+      responsible: [data-owner]
+      accountable: [data-owner]
+  - id: telemetry
+    title: Service Telemetry
+    description: Operational metrics and logs about the service
+    classification:
+      reference-id: EXAMPLE-ORG-RISK-CONTEXT
+      entry-id: internal
+
+risk-criteria:
+  version: "1.0.0"
+  scales:
+    impact:
+      - {level: Low, value: 1}
+      - {level: Medium, value: 2}
+      - {level: High, value: 3}
+      - {level: Critical, value: 4}
+    likelihood:
+      - {level: Unlikely, value: 1}
+      - {level: Possible, value: 2}
+      - {level: Likely, value: 3}
+      - {level: Probable, value: 4}
+  matrix:
+    - {impact: Low, likelihood: Unlikely, severity: Low}
+    - {impact: Low, likelihood: Possible, severity: Low}
+    - {impact: Low, likelihood: Likely, severity: Low}
+    - {impact: Low, likelihood: Probable, severity: Medium}
+    - {impact: Medium, likelihood: Unlikely, severity: Low}
+    - {impact: Medium, likelihood: Possible, severity: Medium}
+    - {impact: Medium, likelihood: Likely, severity: Medium}
+    - {impact: Medium, likelihood: Probable, severity: High}
+    - {impact: High, likelihood: Unlikely, severity: Medium}
+    - {impact: High, likelihood: Possible, severity: Medium}
+    - {impact: High, likelihood: Likely, severity: High}
+    - {impact: High, likelihood: Probable, severity: Critical}
+    - {impact: Critical, likelihood: Unlikely, severity: Medium}
+    - {impact: Critical, likelihood: Possible, severity: High}
+    - {impact: Critical, likelihood: Likely, severity: Critical}
+    - {impact: Critical, likelihood: Probable, severity: Critical}
+  score-mappings:
+    - id: cvss-v3
+      description: CVSS v3 base score carried onto severity
+      ranges:
+        - {max: 3.9, severity: Low}
+        - {min: 4.0, max: 6.9, severity: Medium}
+        - {min: 7.0, max: 8.9, severity: High}
+        - {min: 9.0, severity: Critical}

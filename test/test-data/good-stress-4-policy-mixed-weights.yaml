@@ -1,0 +1,51 @@
+# Stress scenario 4: the Policy behind good-stress-4-audit-mixed-weights.yaml. One control,
+# OSPS-AC-01, has requirements weighted Medium and Critical.
+metadata:
+  id: stress-policy-mixed-weights
+  type: Policy
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Policy that weights two requirements of one control Medium and Critical
+  author:
+    id: security-team
+    name: Security Team
+    type: Human
+  mapping-references:
+    - id: OSPS
+      title: Open Source Project Security Baseline
+      version: "2025.10"
+
+title: Repository Access Policy
+
+stakeholders:
+  roles:
+    - id: security-owner
+      title: Security Owner
+  assignments:
+    - role-id: security-owner
+      party-ids: [security-lead]
+  parties:
+    - id: security-lead
+      name: Security Lead
+      type: Human
+
+contacts:
+  responsible: [security-owner]
+  accountable: [security-owner]
+
+# round 3: scope is assets only; this fixture had no assets, so its scope dropped
+# technologies: ["Open source repositories"]
+scope: {}
+
+requirements:
+  controls:
+    - reference-id: OSPS
+      entries:
+        - entry-id: OSPS-AC-01.01
+          weight: Medium
+        - entry-id: OSPS-AC-01.02
+          weight: Critical
+
+adherence:
+  # No scoring matrix: a finding carries the weight copied from here and its own degree.
+  non-compliance: Findings are reported to the project lead.

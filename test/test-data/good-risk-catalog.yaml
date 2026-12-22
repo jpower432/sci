@@ -68,19 +68,24 @@ stakeholders:
     - role-id: infra-architect
       party-ids: [infra-architect]
 
+# round 3: scope is assets only; this fixture had no assets, so its scope dropped
+# technologies: ["Cloud-native container platform"]
+scope: {}
+
 risks:
   - id: RISK-001
     title: Container Image Supply Chain Compromise
     description: Third-party or base container images may contain known vulnerabilities or malicious code, leading to exploitation at runtime.
-    group: CAT-SECURITY
-    severity: High
+    group:
+      reference-id: EXAMPLE-RISK-CATALOG
+      entry-id: CAT-SECURITY
     rank: 2
     owner:
       responsible:
         - platform-lead
       accountable:
         - ciso
-    impact: Unauthorized code execution in production workloads, potential data exfiltration, and lateral movement across the cluster.
+    consequence: Unauthorized code execution in production workloads, potential data exfiltration, and lateral movement across the cluster.
     threats:
       - reference-id: EXAMPLE-THREAT-CATALOG
         entries:
@@ -89,8 +94,9 @@ risks:
   - id: RISK-002
     title: Container Escape Leading to Host Compromise
     description: Misconfigured or unpatched container runtimes may allow an attacker to escape container isolation and access the host.
-    group: CAT-SECURITY
-    severity: Critical
+    group:
+      reference-id: EXAMPLE-RISK-CATALOG
+      entry-id: CAT-SECURITY
     owner:
       responsible:
         - platform-lead
@@ -98,7 +104,7 @@ risks:
         - ciso
       consulted:
         - infra-architect
-    impact: Full compromise of the underlying node, access to secrets, and disruption of co-located workloads.
+    consequence: Full compromise of the underlying node, access to secrets, and disruption of co-located workloads.
     threats:
       - reference-id: EXAMPLE-THREAT-CATALOG
         entries:
@@ -107,14 +113,16 @@ risks:
   - id: RISK-003
     title: Regulatory Non-Compliance from Unaudited Deployments
     description: Deploying workloads without automated compliance gates may result in violations of regulatory requirements.
-    group: CAT-COMPLIANCE
-    severity: Medium
-    impact: Regulatory fines, audit findings, and reputational damage.
+    group:
+      reference-id: EXAMPLE-RISK-CATALOG
+      entry-id: CAT-COMPLIANCE
+    consequence: Regulatory fines, audit findings, and reputational damage.
 
   - id: RISK-004
     title: Cluster Admin Credential Exposure
     description: Long-lived admin credentials for the cluster control plane may be exposed through logs, tickets, or shared stores.
-    group: CAT-SECURITY
-    severity: High
+    group:
+      reference-id: EXAMPLE-RISK-CATALOG
+      entry-id: CAT-SECURITY
     rank: 1
-    impact: Full cluster compromise; all workloads and secrets on the platform are at risk.
+    consequence: Full cluster compromise; all workloads and secrets on the platform are at risk.

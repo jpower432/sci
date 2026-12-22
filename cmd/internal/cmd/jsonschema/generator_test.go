@@ -403,6 +403,11 @@ func TestGeneratedSchemaValidatesFixtures(t *testing.T) {
 		{"good-audit-log.yaml", "AuditLog"},
 		{"good-audit-log-coordinate-and-entry-id.yaml", "AuditLog"},
 		{"good-audit-log-retention.yaml", "AuditLog"},
+		{"good-audit-log-divergence-finding.yaml", "AuditLog"},
+		{"good-audit-log-method-validation.yaml", "AuditLog"},
+		{"good-audit-log-residual.yaml", "AuditLog"},
+		{"good-audit-log-weighted.yaml", "AuditLog"},
+		{"good-audit-log-coverage.yaml", "AuditLog"},
 		{"nested-empty.yaml", "ControlCatalog"},
 	}
 
@@ -565,33 +570,32 @@ func TestGeneratedSchemaValidatesFixtures(t *testing.T) {
 				},
 			},
 			{
-				name:    "AuditLog criteria[0] unknown field",
+				name:    "AuditLog policy unknown field",
 				fixture: "good-audit-log.yaml",
 				defName: "AuditLog",
 				inject: func(raw map[string]any) {
-					criteria := raw["criteria"].([]any)
-					c0 := criteria[0].(map[string]any)
-					c0["bogus"] = 1
+					policy := raw["policy"].(map[string]any)
+					policy["bogus"] = 1
 				},
 			},
 			{
-				name:    "AuditLog results[0] unknown field",
+				name:    "AuditLog verifications[0] unknown field",
 				fixture: "good-audit-log.yaml",
 				defName: "AuditLog",
 				inject: func(raw map[string]any) {
-					results := raw["results"].([]any)
-					r0 := results[0].(map[string]any)
-					r0["bogus"] = 1
+					verifications := raw["verifications"].([]any)
+					v0 := verifications[0].(map[string]any)
+					v0["bogus"] = 1
 				},
 			},
 			{
-				name:    "AuditLog results[1].evidence[0] unknown field",
+				name:    "AuditLog verifications[1].evidence[0] unknown field",
 				fixture: "good-audit-log.yaml",
 				defName: "AuditLog",
 				inject: func(raw map[string]any) {
-					results := raw["results"].([]any)
-					r1 := results[1].(map[string]any)
-					evidence := r1["evidence"].([]any)
+					verifications := raw["verifications"].([]any)
+					v1 := verifications[1].(map[string]any)
+					evidence := v1["evidence"].([]any)
 					ev0 := evidence[0].(map[string]any)
 					ev0["bogus"] = 1
 				},
@@ -826,9 +830,10 @@ func TestGeneratedSchemaValidatesFixtures(t *testing.T) {
 		}
 
 		validAP := map[string]any{
-			"id":             "PLAN-1",
-			"requirement-id": "REQ-1",
-			"frequency":      "continuous",
+			"id":           "PLAN-1",
+			"reference-id": "CAT-1",
+			"entry-id":     "REQ-1",
+			"frequency":    "continuous",
 			"evaluation-methods": []any{
 				map[string]any{
 					"id":   "EV-1",
@@ -844,9 +849,10 @@ func TestGeneratedSchemaValidatesFixtures(t *testing.T) {
 		}
 
 		invalidAP := map[string]any{
-			"id":             "PLAN-1",
-			"requirement-id": "REQ-1",
-			"frequency":      "continuous",
+			"id":           "PLAN-1",
+			"reference-id": "CAT-1",
+			"entry-id":     "REQ-1",
+			"frequency":    "continuous",
 			"evaluation-methods": []any{
 				map[string]any{
 					"id":   "EV-1",

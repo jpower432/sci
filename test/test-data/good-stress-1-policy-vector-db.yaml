@@ -1,0 +1,65 @@
+# Stress scenario 1: the vector database Policy carries no controls for the shared register's risk.
+# Its acceptance is in the vector database register, which extends the shared one, and the Policy
+# states the residual the acceptance leaves: High.
+# Valid in CUE, and meant to fail the tool rule that a residual's acceptor holds the risk's
+# accountable owner role (R38): its security-owner is security-lead, the child register's
+# risk-owner is data-platform-lead.
+metadata:
+  id: stress-policy-vector-db
+  type: Policy
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Vector database Policy with no requirements, stating the High residual of its own register's acceptance of the shared access risk
+  author:
+    id: security-team
+    name: Security Team
+    type: Human
+  mapping-references:
+    - id: stress-shared-register
+      title: Data Platform Risk Register
+      version: "1.0.0"
+    - id: stress-vector-db-register
+      title: Vector Database Risk Register
+      version: "1.0.0"
+
+title: Vector Database Policy
+
+stakeholders:
+  roles:
+    - id: security-owner
+      title: Security Owner
+  assignments:
+    - role-id: security-owner
+      party-ids: [security-lead]
+  parties:
+    - id: security-lead
+      name: Security Lead
+      type: Human
+
+contacts:
+  responsible: [security-owner]
+  accountable: [security-owner]
+
+scope:
+  assets:
+    - id: "vector-index"
+      asset-class:
+        reference-id: "stress-shared-register"
+        entry-id: "vector-embeddings"
+      resources:
+        ids:
+          - "vector-*"
+        environments:
+          - "production"
+
+residuals:
+  - treatment:
+      reference-id: "stress-vector-db-register"
+      entry-id: "ACC-ACCESS"
+    severity: High
+    rationale: The register's risk is not rated yet; High is what the owner accepts, and the data's low value is why it is tolerable here.
+    accepted-by: security-owner
+    accepted: "2026-12-01T00:00:00Z"
+
+adherence:
+  non-compliance: Findings are reported to the security owner.

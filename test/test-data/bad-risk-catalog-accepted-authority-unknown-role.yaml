@@ -1,0 +1,89 @@
+metadata:
+  id: org-risk-context
+  type: RiskCatalog
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Risk register whose acceptance authority names a role stakeholders does not declare
+  author:
+    id: security-team
+    name: Security Team
+    type: Human
+  mapping-references:
+    - id: customer-contract
+      title: Customer Master Services Agreement
+      version: "2026-01"
+
+title: Telemetry Storage Risk Register
+
+groups:
+  - id: CAT-STORAGE
+    title: Storage
+    description: Risks to stored telemetry
+    appetite: Low
+
+stakeholders:
+  parties:
+    - id: security-lead
+      name: Security Lead
+      type: Human
+    - id: storage-provider
+      name: Storage Provider
+      type: Group
+  roles:
+    - id: security-owner
+      title: Security Owner
+  assignments:
+    - role-id: security-owner
+      party-ids: [security-lead]
+
+# round 3: scope is assets only; this fixture had no assets, so its scope dropped
+# technologies: ["Object Storage"]
+scope: {}
+
+risks:
+  - id: RISK-KEY-EXPOSURE
+    title: Storage key exposure
+    description: A leaked storage key gives read access to telemetry buckets.
+    group:
+      reference-id: org-risk-context
+      entry-id: CAT-STORAGE
+  - id: RISK-REGION-LOSS
+    title: Loss of a region
+    description: Telemetry held in one region is lost with the region.
+    group:
+      reference-id: org-risk-context
+      entry-id: CAT-STORAGE
+  - id: RISK-PROVIDER-OUTAGE
+    title: Provider outage
+    description: The storage provider is unavailable.
+    group:
+      reference-id: org-risk-context
+      entry-id: CAT-STORAGE
+
+treatments:
+  mitigated:
+    - id: MIT-KEY-EXPOSURE
+      risk: RISK-KEY-EXPOSURE
+      description: Rotate storage keys at a short interval.
+  accepted:
+    - id: ACC-NO-REPLICATION
+      risk: RISK-REGION-LOSS
+      justification: Telemetry can be regenerated, so loss of a region is tolerable.
+      authority:
+        - unknown-approver
+      criteria:
+        - id: CRIT-REPLICA-SCORE
+          parameter: gap-score
+          # the gap score has one decimal, so "under 7.0" is a max of 6.9
+          max: 6.9
+          description: Accepted only while the replication gap score stays under 7.0.
+      review:
+        frequency: P1Y
+        next-review: "2027-12-21T00:00:00Z"
+  shared:
+    - id: SHR-PROVIDER-OUTAGE
+      risk: RISK-PROVIDER-OUTAGE
+      party: storage-provider
+      agreement:
+        reference-id: customer-contract
+      justification: The provider's service agreement carries the availability commitment.

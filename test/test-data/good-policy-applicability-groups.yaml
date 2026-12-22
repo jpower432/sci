@@ -79,14 +79,12 @@ contacts:
   informed:
     - all-staff
 
-scope:
-  in:
-    technologies:
-      - "Cloud Infrastructure"
+# round 3: scope is assets only; this fixture had no assets, so its scope dropped
+# technologies: ["Cloud Infrastructure"]
+scope: {}
 
-
-imports:
-  catalogs:
+requirements:
+  controls:
     - reference-id: "OSPS-Baseline"
       applicability:
         - "maturity-level-2"

@@ -1,0 +1,48 @@
+# Stress scenario 2: an OSPS Baseline style Policy that weights requirements, with no
+# residuals and no risk register behind it.
+metadata:
+  id: stress-policy-no-register
+  type: Policy
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Policy that weights OSPS Baseline requirements, with no residuals and no RiskCatalog
+  author:
+    id: security-team
+    name: Security Team
+    type: Human
+  mapping-references:
+    - id: OSPS
+      title: Open Source Project Security Baseline
+      version: "2025.10"
+
+title: Project Security Policy
+
+stakeholders:
+  roles:
+    - id: security-owner
+      title: Security Owner
+  assignments:
+    - role-id: security-owner
+      party-ids: [security-lead]
+  parties:
+    - id: security-lead
+      name: Security Lead
+      type: Human
+
+contacts:
+  responsible: [security-owner]
+  accountable: [security-owner]
+
+# round 3: scope is assets only; this fixture had no assets, so its scope dropped
+# technologies: ["Open source repositories"]
+scope: {}
+
+requirements:
+  controls:
+    - reference-id: OSPS
+      weight: Medium
+      # Level 1 is the baseline every project in the foundation meets; the catalog carries that reason.
+      applicability: [Maturity Level 1]
+
+adherence:
+  non-compliance: Projects below the baseline are reported to the foundation.

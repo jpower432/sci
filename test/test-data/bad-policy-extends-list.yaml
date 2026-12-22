@@ -1,0 +1,73 @@
+# Invalid: extends holds a list of Policies, but a Policy extends at most one. Otherwise a copy of good-policy-extends.yaml.
+metadata:
+  id: policy-extends-list
+  type: Policy
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Policy whose extends is a list of Policies instead of one
+  author:
+    id: security-team
+    name: Security Team
+    type: Human
+  mapping-references:
+    - id: org-baseline-policy
+      title: Organization Storage Baseline Policy
+      version: "1.0.0"
+    - id: tlp-storage-controls
+      title: Storage Service Control Catalog
+      version: "1.0.0"
+    - id: tlp-storage-risk-assessment
+      title: Object Storage Service Risk Assessment
+      version: "1.0.0"
+
+title: Key Storage Policy
+
+stakeholders:
+  roles:
+    - id: security-owner
+      title: Security Owner
+  assignments:
+    - role-id: security-owner
+      party-ids: [security-lead]
+  parties:
+    - id: security-lead
+      name: Security Lead
+      type: Human
+
+contacts:
+  responsible: [security-owner]
+  accountable: [security-owner]
+
+# round 3: scope is assets only; this fixture had no assets, so its scope dropped
+# technologies: ["Managed object storage"]
+scope: {}
+
+extends:
+  - reference-id: org-baseline-policy
+
+requirements:
+  controls:
+    # TLP.ENC.AR01 is already inherited from org-baseline-policy. The only way to say it
+    # treats MIT-KEY-COMPROMISE is to select it again here with a justification that mitigates it, which
+    # also gives the inherited rule a weight the baseline did not set.
+    - reference-id: tlp-storage-controls
+      entries:
+        - entry-id: TLP.ENC.AR01
+          weight: Critical
+          justification:
+            text: Encryption at rest keeps a stolen disk unreadable without the key.
+            mitigates:
+              reference-id: "tlp-storage-risk-assessment"
+              entry-id: "MIT-KEY-COMPROMISE"
+
+residuals:
+  - treatment:
+      reference-id: "tlp-storage-risk-assessment"
+      entry-id: "MIT-KEY-COMPROMISE"
+    severity: Low
+    rationale: Encrypted storage leaves a stolen disk unreadable.
+    accepted-by: security-owner
+    accepted: "2026-12-01T00:00:00Z"
+
+adherence:
+  non-compliance: Non-compliant buckets are quarantined.

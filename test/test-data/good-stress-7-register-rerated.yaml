@@ -1,0 +1,229 @@
+# Stress scenario 7: the next version (1.1.0) of examples/tlp-storage/storage-risk-catalog.yaml,
+# re-rating RISK-EXPORT-DISCLOSURE after the Q4 2026 audit (Possible to Likely, High to Critical) and
+# citing the audit as evidence. storage-policy-tlp-red.yaml still cites version 1.0.0, and its target
+# residual for this risk (Medium) was set against the old rating.
+# Apart from that rating, it is the 1.0.0 register unchanged: the same assets and the same treatment
+# decisions, so the red Policy's residuals still name treatments that exist. Ratings are inherent and
+# never take an audit's control results; the re-rating rests on exposure evidence. Whether a register
+# version may cite the audit at all is open (0003 README OQ 8).
+metadata:
+  id: tlp-storage-risk-assessment
+  type: RiskCatalog
+  gemara-version: "1.1.0"
+  version: "1.1.0"
+  description: Next version of the storage register, re-rating the disclosure risk after the Q4 2026 audit, with the audit as evidence and the treatments unchanged
+  author:
+    id: risk-management-team
+    name: Risk Management Team
+    type: Human
+  mapping-references:
+    - id: tlp-org-risk-context
+      title: Organization Risk Assessment Context
+      version: "1.0.0"
+      description: Classifications, asset classes, categories and risk criteria
+    - id: cyber-insurance-agreement
+      title: Cyber Insurance Agreement
+      version: "2026"
+    - id: audit-tlp-red-2026q4
+      title: Q4 2026 audit of the red storage Policy
+      version: "1.0.0"
+
+title: Object Storage Service Risk Assessment
+
+extends:
+  - reference-id: tlp-org-risk-context
+
+stakeholders:
+  parties:
+    - id: security-lead
+      name: Security Lead
+      type: Human
+    - id: cyber-insurer
+      name: Cyber Insurer
+      type: Group
+  roles:
+    - id: risk-owner
+      title: Risk Owner
+  assignments:
+    - role-id: risk-owner
+      party-ids: [security-lead]
+
+# The assets assessed: the same buckets the red and amber Policies govern, as instances of the
+# organization's asset classes. Their technologies and classification are the asset class's dimensions.
+scope:
+  assets:
+    - id: "export-buckets"
+      asset-class:
+        reference-id: "tlp-org-risk-context"
+        entry-id: "customer-exports"
+      resources:
+        ids:
+          - "export-bucket-*"
+        environments:
+          - "production"
+    - id: "telemetry-buckets"
+      asset-class:
+        reference-id: "tlp-org-risk-context"
+        entry-id: "telemetry"
+      resources:
+        uris:
+          - "s3://acme-telemetry-*"
+        environments:
+          - "production"
+
+risks:
+  - id: RISK-EXPORT-DISCLOSURE
+    title: Disclosure of Customer Exports
+    description: A customer export bucket is made readable by unauthorized parties.
+    group:
+      reference-id: tlp-org-risk-context
+      entry-id: CAT-SECURITY
+    asset-classes:
+      - reference-id: tlp-org-risk-context
+        entry-id: customer-exports
+    harm: Confidentiality
+    consequence: Regulatory notification, customer harm, and loss of trust.
+    impact: Critical
+    likelihood: Likely
+    severity: Critical
+    method: Organization matrix, risk-criteria version 1.0.0
+    rationale: Exposure evidence gathered for the Q4 2026 audit (not recorded in the example audit) shows export links forwarded outside the receiving customer, so exposure is likelier than version 1.0.0 assumed. The audit's rotation failure is a control result and is not counted here.
+    evidence:
+      - reference-id: audit-tlp-red-2026q4
+    owner:
+      responsible: [risk-owner]
+      accountable: [risk-owner]
+  - id: RISK-TELEMETRY-TAMPER
+    title: Tampering with Service Telemetry
+    description: An insider alters telemetry or access logs to hide an incident.
+    group:
+      reference-id: tlp-org-risk-context
+      entry-id: CAT-OPERATIONAL
+    asset-classes:
+      - reference-id: tlp-org-risk-context
+        entry-id: telemetry
+    harm: Integrity
+    impact: Medium
+    likelihood: Unlikely
+    severity: Low
+    method: Organization matrix, risk-criteria version 1.0.0
+    rationale: Few insiders have reason to alter telemetry, and an altered metric misleads for a while but harms no customer data.
+    owner:
+      responsible: [risk-owner]
+      accountable: [risk-owner]
+  - id: RISK-EXPORT-LOG-LOSS
+    title: Loss of Export Access Logs
+    description: Access logs for customer export buckets are altered or lost, so misuse of an export cannot be reconstructed.
+    group:
+      reference-id: tlp-org-risk-context
+      entry-id: CAT-OPERATIONAL
+    asset-classes:
+      - reference-id: tlp-org-risk-context
+        entry-id: customer-exports
+    harm: Integrity
+    consequence: A disclosure of customer exports cannot be investigated or scoped.
+    impact: Medium
+    likelihood: Unlikely
+    severity: Low
+    method: Organization matrix, risk-criteria version 1.0.0
+    rationale: Access logs are rarely targeted on their own, and losing them hides misuse of an export without exposing any export.
+    owner:
+      responsible: [risk-owner]
+      accountable: [risk-owner]
+  - id: RISK-KEY-COMPROMISE
+    title: Compromise of Encryption Keys
+    description: A long-lived encryption key is exposed and used to read stored objects.
+    group:
+      reference-id: tlp-org-risk-context
+      entry-id: CAT-SECURITY
+    asset-classes:
+      - reference-id: tlp-org-risk-context
+        entry-id: customer-exports
+      - reference-id: tlp-org-risk-context
+        entry-id: telemetry
+    harm: Confidentiality
+    consequence: Every object protected by the key becomes readable to the holder.
+    impact: High
+    likelihood: Possible
+    severity: Medium
+    method: Organization matrix, risk-criteria version 1.0.0
+    rationale: With no control counted, a key that is never rotated gives an exposure a long useful life.
+    owner:
+      responsible: [risk-owner]
+      accountable: [risk-owner]
+
+  - id: RISK-STORAGE-VULN
+    title: Exploitation of a Known Vulnerability
+    description: A known vulnerability in the storage service software is exploited to read or alter stored objects.
+    group:
+      reference-id: tlp-org-risk-context
+      entry-id: CAT-SECURITY
+    asset-classes:
+      - reference-id: tlp-org-risk-context
+        entry-id: customer-exports
+      - reference-id: tlp-org-risk-context
+        entry-id: telemetry
+    harm: Confidentiality
+    consequence: Stored objects become readable or alterable by the attacker.
+    impact: High
+    likelihood: Possible
+    severity: Medium
+    method: Organization matrix, risk-criteria version 1.0.0
+    rationale: With no control counted, the storage service software carries known vulnerabilities between releases.
+    owner:
+      responsible: [risk-owner]
+      accountable: [risk-owner]
+
+# The treatment decided for each risk; the red and amber Policies state the residual their controls leave.
+# A risk may carry more than one treatment kind: RISK-EXPORT-DISCLOSURE is mitigated and shared, and
+# RISK-STORAGE-VULN is mitigated, with what the mitigation leaves accepted within a bound.
+treatments:
+  mitigated:
+    - id: MIT-EXPORT-DISCLOSURE
+      risk: RISK-EXPORT-DISCLOSURE
+    - id: MIT-TELEMETRY-TAMPER
+      risk: RISK-TELEMETRY-TAMPER
+    - id: MIT-KEY-COMPROMISE
+      risk: RISK-KEY-COMPROMISE
+      description: Rotate and protect encryption keys so an exposed key stays useful only briefly.
+    - id: MIT-STORAGE-VULN
+      risk: RISK-STORAGE-VULN
+      description: Scan the service weekly and remediate findings that fall outside the accepted bound.
+  accepted:
+    - id: ACC-LOG-STREAMING
+      risk: RISK-EXPORT-LOG-LOSS
+      justification: Retained access logs still make tampering detectable, so a second account adds little for export buckets.
+      authority:
+        - risk-owner
+      criteria:
+        - id: CRIT-LOG-RETENTION
+          description: Accepted only while access logs are retained for at least 365 days.
+          parameter: retention-days
+          min: 365
+      review:
+        frequency: P1Y
+        next-review: "2027-12-21T00:00:00Z"
+    - id: ACC-VULN-BELOW-7
+      target-id: MIT-STORAGE-VULN
+      risk: RISK-STORAGE-VULN
+      justification: Findings scored below 7.0 are fixed in the platform's regular release cycle, which is accepted instead of out-of-band patching.
+      authority:
+        - risk-owner
+      # The bound follows CVSS's own bands: 6.9 is the top of Medium, so a finding under 7.0 is inside
+      # this acceptance and one at 7.0 or above (High or Critical) is not. The red Policy's vulnerability
+      # scanning plan names this criterion and records the measured cvss-score.
+      criteria:
+        - id: CRIT-CVSS-BELOW-7
+          description: Accepted only for findings with a CVSS score below 7.0.
+          parameter: cvss-score
+          max: 6.9
+      review:
+        frequency: P6M
+        next-review: "2027-06-21T00:00:00Z"
+  shared:
+    - id: SHR-EXPORT-BREACH-COST
+      risk: RISK-EXPORT-DISCLOSURE
+      party: cyber-insurer
+      agreement:
+        reference-id: cyber-insurance-agreement
+      justification: The insurer carries the financial cost of a notified breach of customer exports.

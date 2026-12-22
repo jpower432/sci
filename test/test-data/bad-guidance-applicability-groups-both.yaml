@@ -1,0 +1,45 @@
+metadata:
+  id: TEST-GUIDANCE-AG-BOTH
+  type: GuidanceCatalog
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Guidance catalog declaring applicability groups both at the top level and in metadata.
+  author:
+    id: test
+    name: Test Author
+    type: Human
+  applicability-groups:
+    - id: production
+      title: Production
+      description: Production environments.
+
+applicability-groups:
+  - id: production
+    title: Production
+    description: Production environments.
+
+title: Applicability Groups In Both Places Guidance
+type: Standard
+
+groups:
+  - id: sec
+    title: Security
+    description: Security guidelines.
+
+guidelines:
+  - id: GL-001
+    group: sec
+    title: First Guideline
+    objective: Test objective for first guideline.
+    state: Active
+    see-also:
+      - GL-002
+    applicability:
+      - production
+  - id: GL-002
+    group: sec
+    title: Second Guideline
+    objective: Test objective for second guideline.
+    state: Active
+    see-also:
+      - GL-001

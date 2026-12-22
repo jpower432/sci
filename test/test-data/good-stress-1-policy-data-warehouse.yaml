@@ -1,0 +1,80 @@
+# Stress scenario 1: the data warehouse Policy mitigates the same register risk
+# with different controls and targets Medium.
+# Valid in CUE, and meant to fail the tool rule that a residual's acceptor holds the risk's
+# accountable owner role (R38): the shared register's RISK-ACCESS-MISCONFIG has no owner.
+metadata:
+  id: stress-policy-data-warehouse
+  type: Policy
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Data warehouse Policy that mitigates the shared register's access risk with other controls, target Medium
+  author:
+    id: security-team
+    name: Security Team
+    type: Human
+  mapping-references:
+    - id: stress-shared-register
+      title: Data Platform Risk Register
+      version: "1.0.0"
+    - id: ccc-data-warehouse
+      title: CCC Data Warehouse
+      version: "2025.10"
+
+title: Data Warehouse Policy
+
+stakeholders:
+  roles:
+    - id: security-owner
+      title: Security Owner
+  assignments:
+    - role-id: security-owner
+      party-ids: [security-lead]
+  parties:
+    - id: security-lead
+      name: Security Lead
+      type: Human
+
+contacts:
+  responsible: [security-owner]
+  accountable: [security-owner]
+
+scope:
+  assets:
+    - id: "warehouse"
+      asset-class:
+        reference-id: "stress-shared-register"
+        entry-id: "warehouse-tables"
+      resources:
+        ids:
+          - "warehouse-*"
+        environments:
+          - "production"
+
+requirements:
+  controls:
+    - reference-id: ccc-data-warehouse
+      entries:
+        - entry-id: CCC.DataWar.CN02.AR01
+          justification:
+            text: Column-level access grants limit what a misconfigured role can read.
+            mitigates:
+              reference-id: "stress-shared-register"
+              entry-id: "MIT-ACCESS"
+        - entry-id: CCC.DataWar.CN04.AR01
+          justification:
+            text: Reviewing grants each quarter finds drift before it is exploited.
+            mitigates:
+              reference-id: "stress-shared-register"
+              entry-id: "MIT-ACCESS"
+
+residuals:
+  - treatment:
+      reference-id: "stress-shared-register"
+      entry-id: "MIT-ACCESS"
+    severity: Medium
+    rationale: Grants are narrow and reviewed, but a role mistake can still expose a table between reviews.
+    accepted-by: security-owner
+    accepted: "2026-12-01T00:00:00Z"
+
+adherence:
+  non-compliance: Non-compliant warehouses are reported to the security owner.

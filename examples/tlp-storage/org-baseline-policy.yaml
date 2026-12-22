@@ -1,0 +1,94 @@
+# Organization baseline for every storage service. Its requirements adopt one guideline of the
+# organization's security guidance as an obligation, and select two requirements by id from the
+# storage controls; both bind at all three TLP levels, and the encryption requirement implements the guideline.
+# It references no register, so it states no residuals.
+# The amber and red Policies extend it, so they inherit only its requirement set and may only add to it.
+metadata:
+  id: org-baseline-policy
+  type: Policy
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Organization baseline Policy adopting one guideline as an obligation and selecting the encryption requirement that implements it and the access-logging requirement, for every storage service
+  author:
+    id: security-team
+    name: Security Team
+    type: Human
+  mapping-references:
+    - id: tlp-storage-controls
+      title: Storage Service Control Catalog
+      version: "1.0.0"
+    - id: org-security-guidance
+      title: Organization Security Guidance
+      version: "2026-01"
+    - id: tlp-org-risk-context
+      title: Organization Risk Assessment Context
+      version: "1.0.0"
+
+title: Organization Storage Baseline Policy
+
+stakeholders:
+  parties:
+    - id: security-lead
+      name: Security Lead
+      type: Human
+  roles:
+    - id: security-owner
+      title: Security Owner
+  assignments:
+    - role-id: security-owner
+      party-ids: [security-lead]
+
+contacts:
+  responsible:
+    - security-owner
+  accountable:
+    - security-owner
+
+# every storage bucket in production, as instances of the organization's two asset classes; the
+# baseline selects by id, so the assets carry no applicability groups
+scope:
+  assets:
+    - id: "export-buckets"
+      asset-class:
+        reference-id: "tlp-org-risk-context"
+        entry-id: "customer-exports"
+      resources:
+        ids:
+          - "export-bucket-*"
+        environments:
+          - "production"
+    - id: "telemetry-buckets"
+      asset-class:
+        reference-id: "tlp-org-risk-context"
+        entry-id: "telemetry"
+      resources:
+        uris:
+          - "s3://acme-telemetry-*"
+        environments:
+          - "production"
+
+requirements:
+  guidance:
+    # The guideline is the obligation. It is the organization's own guidance, so it binds by the
+    # organization's own mandate.
+    - reference-id: org-security-guidance
+      entries:
+        - entry-id: SG-3
+      binding:
+        mode: Organizational
+        text: Organization security guidance requires data at rest to be protected, and every storage service adopts it.
+  controls:
+    - reference-id: tlp-storage-controls
+      entries:
+        # Both requirements bind at every TLP level, so the baseline adopts them for every storage service.
+        - entry-id: TLP.ENC.AR01
+          justification:
+            text: Encryption at rest is how storage services protect data at rest.
+            implements:
+              reference-id: org-security-guidance
+              entry-id: SG-3
+        # the catalog carries the reason for this one, so the entry needs no justification
+        - entry-id: TLP.ACC.AR01
+
+adherence:
+  non-compliance: Non-compliant buckets are reported to the security owner and quarantined pending remediation.

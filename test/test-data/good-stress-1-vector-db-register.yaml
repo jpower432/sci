@@ -1,0 +1,77 @@
+# Stress scenario 1: the vector database treats the shared register's risk differently, by
+# accepting it, so its decision is in a register of its own scope that extends the shared one.
+# A child register inherits only the parent's context, never its risks, so it lists the access
+# scenario as its own risk, on the parent's asset class, and accepts that. It leaves the risk
+# unrated: the shared register's rating is for three services, and this one has not been rated yet.
+# The new id only sidesteps the rule that a child redeclares no parent id; the parent still scopes
+# vector-index under its own mitigation, so the scope overlap stays (0003 open question 12).
+metadata:
+  id: stress-vector-db-register
+  type: RiskCatalog
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Register for the vector database extending the shared register, listing the access risk as its own for its scope and accepting it
+  author:
+    id: risk-management-team
+    name: Risk Management Team
+    type: Human
+  mapping-references:
+    - id: stress-shared-register
+      title: Data Platform Risk Register
+      version: "1.0.0"
+
+title: Vector Database Risk Register
+
+extends:
+  - reference-id: stress-shared-register
+
+stakeholders:
+  parties:
+    - id: data-platform-lead
+      name: Data Platform Lead
+      type: Human
+  roles:
+    - id: risk-owner
+      title: Risk Owner
+  assignments:
+    - role-id: risk-owner
+      party-ids: [data-platform-lead]
+
+# the one asset this register's decision covers, an instance of the parent's asset class
+scope:
+  assets:
+    - id: "vector-index"
+      asset-class:
+        reference-id: "stress-shared-register"
+        entry-id: "vector-embeddings"
+      resources:
+        ids:
+          - "vector-*"
+        environments:
+          - "production"
+
+# the access scenario for this scope; a new id, since a child may not redeclare a parent's risk id
+risks:
+  - id: RISK-VECTOR-ACCESS-MISCONFIG
+    title: Embeddings Read Through Misconfigured Access Control
+    description: A misconfigured access policy lets an unauthorized party read the vector embeddings.
+    group:
+      reference-id: stress-shared-register
+      entry-id: CAT-SECURITY
+    asset-classes:
+      - reference-id: stress-shared-register
+        entry-id: vector-embeddings
+    harm: Confidentiality
+    owner:
+      responsible: [risk-owner]
+      accountable: [risk-owner]
+
+treatments:
+  accepted:
+    - id: ACC-ACCESS
+      risk: RISK-VECTOR-ACCESS-MISCONFIG
+      justification: The embeddings are derived from public documents, so a read through a misconfigured policy discloses little.
+      authority:
+        - risk-owner
+      review:
+        frequency: P1Y

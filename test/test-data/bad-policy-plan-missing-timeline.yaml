@@ -40,14 +40,15 @@ contacts:
   accountable:
     - ciso
 
-scope:
-  in:
-    technologies:
-      - "Cloud Computing"
+# round 3: scope is assets only; this fixture had no assets, so its scope dropped
+# technologies: ["Cloud Computing"]
+scope: {}
 
-imports:
-  catalogs:
+requirements:
+  controls:
     - reference-id: "NIST-800-53"
+      entries:
+        - entry-id: "AC-1"
 
 implementation-plan:
   evaluation-timeline:

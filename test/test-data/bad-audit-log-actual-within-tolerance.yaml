@@ -1,0 +1,114 @@
+metadata:
+  id: audit-log-residual-001
+  type: AuditLog
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: "Audit whose actual residual still states the removed within-tolerance field"
+  author:
+    id: lead-auditor
+    name: "Jane Auditor"
+    type: Human
+  mapping-references:
+    - id: security-policy
+      title: "Information Security Policy"
+      version: "2.1.0"
+    - id: OSPS
+      title: "Open Source Project Security Baseline"
+      version: "2025.1"
+    - id: risk-catalog
+      title: "Project Risk Catalog"
+      version: "1.0.0"
+    - id: risk-assessment
+      title: "Project Risk Assessment"
+      version: "2026.1"
+
+target:
+  id: gemara-repo
+  name: "gemaraproj/gemara"
+  type: Software
+  uri: "https://github.com/gemaraproj/gemara"
+  environment: production
+  owner:
+    name: "Gemara Maintainers"
+    affiliation: "OpenSSF"
+
+stakeholders:
+  parties:
+    - id: jane-auditor
+      name: Jane Auditor
+      type: Human
+      contact:
+        name: "Jane Auditor"
+        affiliation: External Audit Firm
+    - id: project-lead
+      name: Project Lead
+      type: Human
+      contact:
+        name: "Project Lead"
+        affiliation: OpenSSF
+  roles:
+    - id: auditor
+      title: Lead Auditor
+    - id: project-lead
+      title: Project Lead
+  assignments:
+    - role-id: auditor
+      party-ids: [jane-auditor]
+    - role-id: project-lead
+      party-ids: [project-lead]
+
+owner:
+  responsible:
+    - auditor
+  accountable:
+    - project-lead
+
+opinion: Failed
+
+summary: "Multi-factor authentication is not enforced for all contributors. The residual risk that remains is above the target the policy set."
+
+policy:
+  reference-id: security-policy
+
+objectives:
+  - "Establish that account takeover risk is treated as the policy planned."
+
+verifications:
+  - effective-requirement:
+      control:
+        reference-id: OSPS
+        entry-id: OSPS-AC-01
+      requirement:
+        reference-id: OSPS
+        entry-id: OSPS-AC-01.01
+      text: "The project MUST enforce multi-factor authentication for all contributors."
+    outcome: Not Satisfied
+    rationale: "Four of twelve contributors have no second factor."
+
+findings:
+  - id: F-AC-01
+    control:
+      reference-id: OSPS
+      entry-id: OSPS-AC-01
+    risk:
+      reference-id: risk-catalog
+      entry-id: R-ACCOUNT-TAKEOVER
+    status: Not Compliant
+    degree: Minor
+    description: "Multi-factor authentication is not enforced for all contributors, so the treatment does not reduce account takeover risk as planned."
+    recommendations:
+      - id: REC-01
+        text: "Require multi-factor authentication for every contributor."
+        required: true
+    residual:
+      treatment:
+        reference-id: risk-assessment
+        entry-id: MIT-ACCOUNT-TAKEOVER
+      assessed-risk:
+        reference-id: risk-assessment
+        entry-id: RA-ACCOUNT-TAKEOVER
+      target-residual: Medium
+      actual: High
+      likelihood: Likely
+      within-tolerance: false
+      rationale: "Without enforced multi-factor authentication a stolen password is enough, so the residual stays above the target."

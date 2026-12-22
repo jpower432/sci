@@ -1,0 +1,411 @@
+# Audit of the red storage Policy for the export bucket, Q4 2026.
+#
+# Resolved selection (worked out by hand from the catalog and the two requirement sets):
+#   1. The red Policy extends org-baseline-policy and inherits its requirement set. The
+#      baseline adopts guideline SG-3 of org-security-guidance as an obligation, and selects
+#      TLP.ENC.AR01 (which implements SG-3) and TLP.ACC.AR01 by id from tlp-storage-controls.
+#   2. The red Policy's item A adopts tlp-storage-controls at tlp-red:
+#      TLP.ENC.AR01, TLP.ENC.AR02, TLP.KEY.AR02, TLP.ACC.AR01, TLP.ACC.AR02,
+#      TLP.ACC.AR03, TLP.EXP.AR01, TLP.VUL.AR01. TLP.KEY.AR01 binds at tlp-amber only and is
+#      not selected, which is what the replacing pair is for. Item B names
+#      TLP.KEY.AR02 again, only to say it mitigates MIT-EXPORT-DISCLOSURE and give it weight
+#      Critical; item C names TLP.VUL.AR01, TLP.EXP.AR01 and TLP.KEY.AR02 again to say which
+#      mitigation each carries. Neither adds a requirement.
+#   3. Its exclusion removes TLP.ACC.AR03 under the register acceptance ACC-LOG-STREAMING.
+#      An exclusion is not a verification, so the audit has no entry for it.
+#   4. Union with the baseline adds nothing new (both are already at tlp-red).
+#   Result: TLP.ENC.AR01, TLP.ENC.AR02, TLP.KEY.AR02, TLP.ACC.AR01, TLP.ACC.AR02,
+#   TLP.EXP.AR01, TLP.VUL.AR01, one verification each, seven in all.
+# Weights: the red Policy's item A gives every selected requirement High; its item B raises TLP.KEY.AR02 to Critical.
+# One target: this audit judges export-bucket-main against red Policy 1.0.0, so every actual residual
+# below is for that bucket. The bucket falls within the Policy's scope (export-bucket-*, production),
+# which a tool checks. The Policy governs every matching bucket; a view across them is a tool roll-up
+# over one audit per bucket. Coverage: the Policy states four target residuals, and each has an actual
+# residual on a finding here, so none is reported unassessed for this bucket.
+# External references with no file in this example set: org-security-guidance (guideline
+# SG-3), key-age-test-corpus, and cyber-insurance-agreement (cited by the storage register).
+metadata:
+  id: audit-tlp-red-2026q4
+  type: AuditLog
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Q4 2026 audit of the red storage Policy for one export bucket, with a failed key rotation, two residuals above target, a CVSS acceptance criterion that holds, and an opinion of Passed with Conditions
+  author:
+    id: lead-auditor
+    name: Jane Auditor
+    type: Human
+  mapping-references:
+    - id: storage-policy-tlp-red
+      title: Customer Export Storage Policy (TLP:RED)
+      version: "1.0.0"
+    - id: tlp-storage-controls
+      title: Storage Service Control Catalog
+      version: "1.0.0"
+    - id: tlp-storage-risk-assessment
+      title: Object Storage Service Risk Assessment
+      version: "1.0.0"
+    - id: org-security-guidance
+      title: Organization Security Guidance
+      version: "2026-01"
+    - id: eval-export-bucket-2026-12-15
+      title: Export bucket evaluation log
+      version: "1.0.0"
+    - id: key-age-test-corpus
+      title: Key Age Reference Corpus
+      version: "2026.1"
+
+target:
+  id: export-bucket-main
+  name: Main customer export bucket
+  type: Software
+  environment: production
+
+stakeholders:
+  parties:
+    - id: jane-auditor
+      name: Jane Auditor
+      type: Human
+      contact:
+        name: Jane Auditor
+        affiliation: External Audit Firm
+    - id: security-lead
+      name: Security Lead
+      type: Human
+  roles:
+    - id: auditor
+      title: Lead Auditor
+    - id: security-owner
+      title: Security Owner
+  assignments:
+    - role-id: auditor
+      party-ids: [jane-auditor]
+    - role-id: security-owner
+      party-ids: [security-lead]
+
+owner:
+  responsible:
+    - auditor
+  accountable:
+    - security-owner
+
+opinion: Passed with Conditions
+
+summary: Six of seven requirements were satisfied or not applicable. Keys are rotated every 134 days where the policy requires 90, and the residual risks of export disclosure and key compromise stay above their targets until rotation is fixed.
+
+policy:
+  reference-id: storage-policy-tlp-red
+
+objectives:
+  - Establish that the export bucket meets every requirement the red storage Policy governs, including those it inherits from the organization baseline.
+  - Establish that the risks the Policy treats are reduced to their target residual.
+
+method-validations:
+  - id: val-key-age-2026q4
+    methods:
+      - plan:
+          reference-id: storage-policy-tlp-red
+          entry-id: PLAN-KEY-ROTATION
+        method:
+          reference-id: storage-policy-tlp-red
+          entry-id: EM-KEY-AGE
+    validated-by:
+      id: method-review-team
+      name: Method Review Team
+      type: Group
+    date: "2026-10-05T00:00:00Z"
+    corpus:
+      reference-id: key-age-test-corpus
+    held-out-from-authoring: true
+    cases:
+      - id: case-01
+        exercises: Key created 200 days ago and never rotated
+        expected: Failed
+        actual: Failed
+      - id: case-02
+        exercises: Key rotated 10 days ago
+        expected: Passed
+        actual: Passed
+
+verifications:
+  - effective-requirement:
+      control:
+        reference-id: tlp-storage-controls
+        entry-id: TLP.ENC
+      requirement:
+        reference-id: tlp-storage-controls
+        entry-id: TLP.ENC.AR01
+      text: "Objects MUST be encrypted at rest."
+      weight: High
+    outcome: Satisfied
+    rationale: "Server-side encryption is enabled on the bucket."
+    evidence:
+      - id: EV-TLP.ENC.AR01
+        type: EvaluationLog
+        description: "Evaluation result for TLP.ENC.AR01"
+        collected-at: "2026-12-15T04:11:00Z"
+        source:
+          reference-id: eval-export-bucket-2026-12-15
+          entry-id: TLP.ENC.AR01
+
+  - effective-requirement:
+      control:
+        reference-id: tlp-storage-controls
+        entry-id: TLP.ENC
+      requirement:
+        reference-id: tlp-storage-controls
+        entry-id: TLP.ENC.AR02
+      text: "If cross-region replication is configured, replicas MUST be encrypted with a customer-managed key."
+      weight: High
+    outcome: Not Applicable
+    rationale: "The evaluation found cross-region replication not configured, so the precondition is false."
+    evidence:
+      - id: EV-TLP.ENC.AR02
+        type: EvaluationLog
+        description: "Evaluation result for TLP.ENC.AR02"
+        collected-at: "2026-12-15T04:11:00Z"
+        source:
+          reference-id: eval-export-bucket-2026-12-15
+          entry-id: TLP.ENC.AR02
+
+  - effective-requirement:
+      control:
+        reference-id: tlp-storage-controls
+        entry-id: TLP.KEY
+      requirement:
+        reference-id: tlp-storage-controls
+        entry-id: TLP.KEY.AR02
+      text: "Encryption keys MUST be rotated within 90 days."
+      weight: Critical
+      plan:
+        reference-id: storage-policy-tlp-red
+        entry-id: PLAN-KEY-ROTATION
+    outcome: Not Satisfied
+    rationale: "The newest key was last rotated 134 days ago."
+    evidence:
+      - id: EV-TLP.KEY.AR02
+        type: EvaluationLog
+        description: "Evaluation result for TLP.KEY.AR02"
+        collected-at: "2026-12-15T04:11:00Z"
+        source:
+          reference-id: eval-export-bucket-2026-12-15
+          entry-id: TLP.KEY.AR02
+    fidelity:
+      - aspect: Method
+        method:
+          reference-id: storage-policy-tlp-red
+          entry-id: EM-KEY-AGE
+        determination: Satisfied
+      - aspect: Validation
+        method:
+          reference-id: storage-policy-tlp-red
+          entry-id: EM-KEY-AGE
+        validation: val-key-age-2026q4
+        determination: Satisfied
+
+  - effective-requirement:
+      control:
+        reference-id: tlp-storage-controls
+        entry-id: TLP.ACC
+      requirement:
+        reference-id: tlp-storage-controls
+        entry-id: TLP.ACC.AR01
+      text: "Access to buckets MUST be logged."
+      weight: High
+    outcome: Satisfied
+    rationale: "Access logging is enabled on the bucket."
+    evidence:
+      - id: EV-TLP.ACC.AR01
+        type: EvaluationLog
+        description: "Evaluation result for TLP.ACC.AR01"
+        collected-at: "2026-12-15T04:11:00Z"
+        source:
+          reference-id: eval-export-bucket-2026-12-15
+          entry-id: TLP.ACC.AR01
+
+  - effective-requirement:
+      control:
+        reference-id: tlp-storage-controls
+        entry-id: TLP.ACC
+      requirement:
+        reference-id: tlp-storage-controls
+        entry-id: TLP.ACC.AR02
+      text: "Access logs MUST be retained for 365 days."
+      weight: High
+      plan:
+        reference-id: storage-policy-tlp-red
+        entry-id: PLAN-LOG-RETENTION
+    outcome: Satisfied
+    rationale: "Access logs are retained for 400 days. The 365-day criterion of the accepted risk ACC-LOG-STREAMING was checked against the same evidence and holds."
+    evidence:
+      - id: EV-TLP.ACC.AR02
+        type: EvaluationLog
+        description: "Evaluation result for TLP.ACC.AR02"
+        collected-at: "2026-12-15T04:11:00Z"
+        source:
+          reference-id: eval-export-bucket-2026-12-15
+          entry-id: TLP.ACC.AR02
+    fidelity:
+      - aspect: Method
+        method:
+          reference-id: storage-policy-tlp-red
+          entry-id: EM-LOG-RETENTION
+        determination: Satisfied
+      - aspect: Cadence
+        determination: Satisfied
+        required: "The retention probe runs at least monthly."
+        evidenced: "The retention probe ran monthly through the quarter."
+
+  - effective-requirement:
+      control:
+        reference-id: tlp-storage-controls
+        entry-id: TLP.EXP
+      requirement:
+        reference-id: tlp-storage-controls
+        entry-id: TLP.EXP.AR01
+      text: "Export download links MUST expire within 24 hours."
+      weight: High
+    outcome: Satisfied
+    rationale: "Download links expire after 12 hours."
+    evidence:
+      - id: EV-TLP.EXP.AR01
+        type: EvaluationLog
+        description: "Evaluation result for TLP.EXP.AR01"
+        collected-at: "2026-12-15T04:11:00Z"
+        source:
+          reference-id: eval-export-bucket-2026-12-15
+          entry-id: TLP.EXP.AR01
+
+  - effective-requirement:
+      control:
+        reference-id: tlp-storage-controls
+        entry-id: TLP.VUL
+      requirement:
+        reference-id: tlp-storage-controls
+        entry-id: TLP.VUL.AR01
+      text: "The storage service MUST be scanned for known vulnerabilities weekly, and each finding MUST be scored with CVSS."
+      weight: High
+      plan:
+        reference-id: storage-policy-tlp-red
+        entry-id: PLAN-VULN-SCAN
+    outcome: Satisfied
+    # The plan measures CRIT-CVSS-BELOW-7 (cvss-score, max 6.9) of acceptance ACC-VULN-BELOW-7. A finding
+    # under 7.0 is inside the acceptance; one at 7.0 or above is not, and would be a finding against
+    # TLP.VUL with the residual of MIT-STORAGE-VULN above target.
+    rationale: "The weekly scan ran. The highest CVSS score among open findings is 6.4, under 7.0, so every open finding is inside the register's acceptance ACC-VULN-BELOW-7."
+    evidence:
+      - id: EV-TLP.VUL.AR01
+        type: EvaluationLog
+        description: "Evaluation result for TLP.VUL.AR01"
+        collected-at: "2026-12-15T04:11:00Z"
+        source:
+          reference-id: eval-export-bucket-2026-12-15
+          entry-id: TLP.VUL.AR01
+    fidelity:
+      - aspect: Method
+        method:
+          reference-id: storage-policy-tlp-red
+          entry-id: EM-VULN-SCAN
+        determination: Satisfied
+      - aspect: Cadence
+        determination: Satisfied
+        required: "The scan runs at least weekly."
+        evidenced: "The scan ran weekly through the quarter."
+
+findings:
+  - id: F-KEY-ROTATION
+    control:
+      reference-id: tlp-storage-controls
+      entry-id: TLP.KEY
+    risk:
+      reference-id: tlp-storage-risk-assessment
+      entry-id: RISK-KEY-COMPROMISE
+    status: Not Compliant
+    degree: Major
+    # weight is the highest weight the red Policy gives the requirements of TLP.KEY that did not pass:
+    # only TLP.KEY.AR02, which failed, and its entry sets Critical.
+    weight: Critical
+    description: "Encryption keys are rotated every 134 days where the red level requires 90."
+    recommendations:
+      - id: REC-KEY-01
+        text: "Schedule key rotation every 60 days so the 90-day limit holds with margin."
+        required: true
+    residual:
+      treatment:
+        reference-id: tlp-storage-risk-assessment
+        entry-id: MIT-KEY-COMPROMISE
+      assessed-risk:
+        reference-id: tlp-storage-risk-assessment
+        entry-id: RISK-KEY-COMPROMISE
+      target-residual: Low
+      actual: Medium
+      likelihood: Possible
+      rationale: "Keys 44 days past the rotation limit stay useful to whoever holds them, so the residual is Medium, no better than the inherent rating, and within the Medium ceiling of CAT-SECURITY."
+  - id: F-EXPORT-RESIDUAL
+    control:
+      reference-id: tlp-storage-controls
+      entry-id: TLP.EXP
+    risk:
+      reference-id: tlp-storage-risk-assessment
+      entry-id: RISK-EXPORT-DISCLOSURE
+    status: Compliant
+    description: "The control is compliant: export links expire as required. The treatment's residual is not: it also relies on 90-day key rotation, which failed, so the risk is above its ceiling."
+    residual:
+      treatment:
+        reference-id: tlp-storage-risk-assessment
+        entry-id: MIT-EXPORT-DISCLOSURE
+      assessed-risk:
+        reference-id: tlp-storage-risk-assessment
+        entry-id: RISK-EXPORT-DISCLOSURE
+      target-residual: Medium
+      actual: High
+      likelihood: Possible
+      rationale: "High is above the Medium ceiling of CAT-SECURITY (max-severity) in the organization context. With keys 44 days past the rotation limit, an exposed key stays useful longer than the treatment assumed, so the residual stays above its target."
+  - id: F-LOG-RETENTION-RESIDUAL
+    control:
+      reference-id: tlp-storage-controls
+      entry-id: TLP.ACC
+    risk:
+      reference-id: tlp-storage-risk-assessment
+      entry-id: RISK-EXPORT-LOG-LOSS
+    status: Compliant
+    description: "Access logging and retention passed, and the retention criterion of the acceptance holds, so the accepted log-loss risk is at its target."
+    residual:
+      treatment:
+        reference-id: tlp-storage-risk-assessment
+        entry-id: ACC-LOG-STREAMING
+      assessed-risk:
+        reference-id: tlp-storage-risk-assessment
+        entry-id: RISK-EXPORT-LOG-LOSS
+      target-residual: Low
+      actual: Low
+      likelihood: Unlikely
+      rationale: "Logs are retained for 400 days, above the 365 the acceptance requires, so a tampered log is still detectable on review."
+  - id: F-VULN-RESIDUAL
+    control:
+      reference-id: tlp-storage-controls
+      entry-id: TLP.VUL
+    risk:
+      reference-id: tlp-storage-risk-assessment
+      entry-id: RISK-STORAGE-VULN
+    status: Compliant
+    description: "The weekly scan ran, and every open finding is inside the acceptance ACC-VULN-BELOW-7, so the vulnerability risk is at its target."
+    residual:
+      treatment:
+        reference-id: tlp-storage-risk-assessment
+        entry-id: MIT-STORAGE-VULN
+      assessed-risk:
+        reference-id: tlp-storage-risk-assessment
+        entry-id: RISK-STORAGE-VULN
+      target-residual: Medium
+      actual: Medium
+      likelihood: Unlikely
+      rationale: "The highest open CVSS score is 6.4, under 7.0, so what the scans leave open is what the register accepts."
+
+coverage:
+  - guideline:
+      reference-id: org-security-guidance
+      entry-id: SG-3
+    statement: "Supported by the encryption control, which the audit verified through the baseline requirement."
+    controls:
+      - reference-id: tlp-storage-controls
+        entry-id: TLP.ENC

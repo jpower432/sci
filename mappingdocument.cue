@@ -60,9 +60,6 @@ package gemara
 
 	"confidence-level"?: #ConfidenceLevel @go(ConfidenceLevel)
 
-	// applicability constrains the contexts in which this target mapping holds
-	applicability?: [string, ...string] @go(Applicability)
-
 	// rationale explains why this relationship exists for this target
 	rationale?: string
 

@@ -22,16 +22,22 @@ groups:
     description: x
     appetite: Low
 
+# round 3: scope is assets only; this fixture had no assets, so its scope dropped
+# technologies: ["Example system"]
+scope: {}
+
 risks:
   - id: RISK-A
     title: A
     description: x
-    group: CAT-SECURITY
-    severity: High
+    group:
+      reference-id: BAD-RISK-CATALOG-DUP-RANK
+      entry-id: CAT-SECURITY
     rank: 1
   - id: RISK-B
     title: B
     description: x
-    group: CAT-SECURITY
-    severity: High
+    group:
+      reference-id: BAD-RISK-CATALOG-DUP-RANK
+      entry-id: CAT-SECURITY
     rank: 1
